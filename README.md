@@ -1,8 +1,6 @@
-# TODO: Replace with your team name
+# Dream Team
 
-## Our Team
-
-TODO: Replace with your team members
+Paulina Sofia Nunez, Osita Odunze, Praise Olaiya, Nick Moreno, Victorya Devero
 
 ## How to run the streamlit app
 
