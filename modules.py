@@ -6,8 +6,10 @@
 # You will write these in Unit 2. Do not change the names or inputs of any
 # function other than the example.
 #############################################################################
+import streamlit as st
 
 from internals import create_component
+
 
 
 # This one has been written for you as an example. You may change it as wanted.
@@ -46,4 +48,10 @@ def display_recent_workouts(workouts_list):
 
 def display_genai_advice(timestamp, content, image):
     """Write a good docstring here."""
+    st.markdown("### 🌟 AI-Generated Advice")
+    st.write(f"🕒 **Timestamp:** {timestamp}")
+    st.write(f"💬 **Advice:** {content}")
+
+    if image:
+        st.image(image, caption="Motivational Image", use_column_width=True)
     pass
