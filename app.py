@@ -17,8 +17,12 @@ def display_app_page():
     st.title('Welcome to SDS!')
 
     # An example of displaying a custom component called "my_custom_component"
-    value = st.text_input('yo yo!')
+    value = st.text_input('Enter your name')
     display_my_custom_component(value)
+
+    # Fetch and display GenAI advice
+    genai_advice = get_genai_advice(userId)
+    display_genai_advice(genai_advice['timestamp'], genai_advice['content'], genai_advice.get('image'))
 
 
 # This is the starting point for your app. You do not need to change these lines
