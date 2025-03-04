@@ -13,16 +13,30 @@ userId = 'user1'
 
 
 def display_app_page():
-    """Displays the home page of the app."""
-    st.title('Welcome to SDS!')
 
-    # An example of displaying a custom component called "my_custom_component"
-    value = st.text_input('Enter your name')
-    display_my_custom_component(value)
+    # """Displays the home page of the app."""
+    # st.title('Welcome to SDS!')
+    #     value = st.text_input('Enter your name')
+    # display_my_custom_component(value)
+
+# Fetch user profile and workouts 
+    user_id = 'user1'  
+    user_profile = get_user_profile(user_id)  
+    workouts_list = get_user_workouts(user_id)  
+
+    # Display user profile information
+    st.subheader(f"Hello, {user_profile['full_name']}!")  # Line written by Gemini
+    st.image(user_profile['profile_image'], width=100)  # Line written by Gemini
+
+    # Display activity summary
+    display_activity_summary(workouts_list) #re-render with new time_frame
+    
 
     # Fetch and display GenAI advice
     genai_advice = get_genai_advice(userId)
     display_genai_advice(genai_advice['timestamp'], genai_advice['content'], genai_advice.get('image'))
+
+
 
 
 # This is the starting point for your app. You do not need to change these lines
