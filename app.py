@@ -9,35 +9,38 @@ import streamlit as st
 from modules import display_my_custom_component, display_post, display_genai_advice, display_activity_summary, display_recent_workouts
 from data_fetcher import get_user_posts, get_genai_advice, get_user_profile, get_user_sensor_data, get_user_workouts
 
-userId = 'user1'
-
-
+#Uses sidebar navigation
 def display_app_page():
+    st.sidebar.title("Navigation")
+    page = st.sidebar.radio("Go to", ["Home", "Activity Summary", "GenAI Advice", "Recent Workouts", "Posts"])
 
-    # """Displays the home page of the app."""
-    # st.title('Welcome to SDS!')
-    #     value = st.text_input('Enter your name')
-    # display_my_custom_component(value)
+    # User ID
+    user_id = "user2"
 
-# Fetch user profile and workouts 
-    user_id = 'user1'  
-    user_profile = get_user_profile(user_id)  
-    workouts_list = get_user_workouts(user_id)  
+    # Fetch user profile and workouts
+    user_profile = get_user_profile(user_id)
+    workouts_list = get_user_workouts(user_id)
 
+    # Display selected page content
+    if page == "Home":
     # Display user profile information
-    st.subheader(f"Hello, {user_profile['full_name']}!")  # Line written by Gemini
-    st.image(user_profile['profile_image'], width=100)  # Line written by Gemini
+        st.header(f"Hello, {user_profile['full_name']}!")  # Line written by Gemini
+        st.image(user_profile['profile_image'], width=1000)  # Line written by Gemini
 
-    # Display activity summary
-    display_activity_summary(workouts_list) #re-render with new time_frame
-    
+    elif page == "Activity Summary":
+        display_activity_summary(workouts_list)
 
-    # Fetch and display GenAI advice
-    genai_advice = get_genai_advice(userId)
-    display_genai_advice(genai_advice['timestamp'], genai_advice['content'], genai_advice.get('image'))
+    elif page == "GenAI Advice":
+        genai_advice = get_genai_advice(user_id)
+        display_genai_advice(
+            genai_advice["timestamp"], genai_advice["content"], genai_advice.get("image")
+        )
 
+    elif page == "Recent Workouts":
+        display_recent_workouts(workouts_list)
 
-
+    elif page == "Posts":
+        display_posts(workouts_list)
 
 # This is the starting point for your app. You do not need to change these lines
 if __name__ == '__main__':
