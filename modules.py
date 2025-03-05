@@ -10,8 +10,16 @@ import streamlit as st
 import pandas as pd
 import altair as alt
 import datetime
+import random
 from internals import create_component
 
+RUNNING_IMAGES = [
+    "https://images.pexels.com/photos/1552249/pexels-photo-1552249.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/1954524/pexels-photo-1954524.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/2261485/pexels-photo-2261485.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/260352/pexels-photo-260352.jpeg?auto=compress&cs=tinysrgb&w=600",
+    "https://images.pexels.com/photos/841130/pexels-photo-841130.jpeg?auto=compress&cs=tinysrgb&w=600",
+]
 # This one has been written for you as an example. You may change it as wanted.
 def display_my_custom_component(value):
     pass
@@ -100,9 +108,39 @@ def display_post(username, user_image, timestamp, content, post_image):
 
 
 def display_recent_workouts(workouts_list):
-    """Write a good docstring here."""
-    pass
+    """
+    Displays a user's recent workouts in a polished, card-style layout.
+    Each workout is shown in its own container with details split into two columns.
+    
+    :param workouts_list: List of workout dicts containing keys like:
+                          'start_timestamp', 'end_timestamp', 'distance', 
+                          'steps', 'calories_burned', and optionally 'image_url'
+    :return: None
+    """
+    st.subheader("Recent Workouts")
+    
+    if not workouts_list:
+        st.write("No recent workouts found.")
+        return
 
+    for idx, workout in enumerate(workouts_list):
+        with st.container():
+            col_details, col_visual = st.columns([2, 1])
+            
+            with col_details:
+                st.markdown(f"### Workout #{idx + 1}")
+                st.write(f"**Start:** {workout['start_timestamp']}")
+                st.write(f"**End:** {workout['end_timestamp']}")
+                st.write(f"**Distance:** {workout['distance']} miles")
+                st.write(f"**Steps:** {workout['steps']}")
+                st.write(f"**Calories Burned:** {workout['calories_burned']}")
+            
+            with col_visual:
+                # Use a custom image if provided; otherwise, pick a random image from RUNNING_IMAGES
+                image_url = workout.get("image_url") or random.choice(RUNNING_IMAGES)
+                st.image(image_url, caption="Workout Visual", use_container_width=True)
+            
+            st.markdown("---")
 
 def display_genai_advice(timestamp, content, image):
     """Write a good docstring here."""
