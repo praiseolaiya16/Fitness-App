@@ -113,14 +113,21 @@ def get_user_posts(user_id):
     """
     content = random.choice([
         'Had a great workout today!',
-        'The AI really motivated me to push myself further, I ran 10 miles!',
+        'The AI really motivated me to push myself further, I ran 10 miles!', 'Intense Workout today!', 'Grateful for another day in the gym!'
+    ])
+    image = random.choice([
+        'https://plus.unsplash.com/premium_photo-1661439604043-c069303164dd?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+        'https://media.istockphoto.com/id/1334658317/photo/adult-male-runner-in-park-at-autumn-sunrise.jpg?s=2048x2048&w=is&k=20&c=-aNpxGetAsO-zsBW5bD23aIQSf_H1lyaxVzpv3tGobw=',
+        'https://www.thebxngclub.com/wp-content/uploads/2023/05/3Y3A1828-960x640.jpg',
+        'https://img.freepik.com/free-photo/outside-shot-confident-afro-american-fitness-male-has-goal-achievement-challenge-reach-destination-without-break-works-actively-with-hands-dressed-sportswear-joggs-nice-nature-view_273609-29341.jpg?t=st=1741211396~exp=1741214996~hmac=15d6e30bb3fe202408578b64e3fab12be4bdbec5bda46ce5b5c0841b213e67a1&w=1060'
+        
     ])
     return [{
         'user_id': user_id,
         'post_id': 'post1',
         'timestamp': '2024-01-01 00:00:00',
         'content': content,
-        'image': 'image_url',
+        'image': image,
     }]
 
 
@@ -137,7 +144,8 @@ def get_genai_advice(user_id):
     ])
     image = random.choice([
         'https://plus.unsplash.com/premium_photo-1669048780129-051d670fa2d1?q=80&w=3870&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-        None,
+        'https://media.istockphoto.com/id/1681619429/photo/silhouette-of-positive-man-celebrating-on-mountain-top-with-arms-raised-up-silhouette-of-man.jpg?s=2048x2048&w=is&k=20&c=4e3GQoI9L8Y5djJ0xvd3rMBUUWHvBeVokKFV-oz7fEA=',
+        'https://media.istockphoto.com/id/1071104734/photo/woman-silhouette-at-sunset-on-hill.jpg?s=2048x2048&w=is&k=20&c=7rKu_dOVuONgqTrXdDQY3RDPIcyyB-s_4_dRx116dV4='
     ])
     return {
         'advice_id': 'advice1',
