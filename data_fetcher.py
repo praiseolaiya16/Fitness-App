@@ -22,7 +22,7 @@ users = {
         'full_name': 'Blake',
         'username': 'blake',
         'date_of_birth': '1990-01-01',
-        'profile_image': 'https://upload.wikimedia.org/wikipedia/commons/c/c8/Puma_shoes.jpg',
+        'profile_image': 'https://media.istockphoto.com/id/1277242852/photo/holding-weight-and-sitting.jpg?s=2048x2048&w=is&k=20&c=d0xsKp-TW7fgBGzkoP3XBU8s1kOtOWbCKgL6Xu0jnhM=',
         'friends': ['user1'],
     },
     'user3': {
@@ -74,7 +74,7 @@ def get_user_workouts(user_id):
     This function currently returns random data. You will re-write it in Unit 3.
     """
     workouts = []
-    for index in range(random.randint(1, 3)):
+    for index in range(random.randint(1, 4)):
         random_lat_lng_1 = (
             1 + random.randint(0, 100) / 100,
             4 + random.randint(0, 100) / 100,
