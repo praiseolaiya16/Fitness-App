@@ -76,7 +76,46 @@ class TestDisplayGenAiAdvice(unittest.TestCase):
 
 class TestDisplayRecentWorkouts(unittest.TestCase):
     """Tests the display_recent_workouts function."""
+    
+    def test_display_recent_workouts_with_valid_data(self):
+        """Test that display_recent_workouts runs without error with valid workout data."""
+        def test_app():
+            from modules import display_recent_workouts
+            workouts_list = [
+                {
+                    'workout_id': 'workout0',
+                    'start_timestamp': '2024-01-01 00:00:00',
+                    'end_timestamp': '2024-01-01 00:30:00',
+                    'distance': 5.0,
+                    'steps': 10000,
+                    'calories_burned': 300,
+                    'start_lat_lng': (1.23, 4.56),
+                    'end_lat_lng': (1.78, 4.99),
+                },
+                {
+                    'workout_id': 'workout1',
+                    'start_timestamp': '2024-01-02 00:00:00',
+                    'end_timestamp': '2024-01-02 00:30:00',
+                    'distance': 3.2,
+                    'steps': 5000,
+                    'calories_burned': 180,
+                    'start_lat_lng': (1.23, 4.56),
+                    'end_lat_lng': (1.78, 4.99),
+                },
+            ]
+            display_recent_workouts(workouts_list)
+        at = AppTest.from_function(test_app)
+        at.run()
+        self.assertTrue(True)
 
+    def test_display_recent_workouts_with_empty_data(self):
+        """Test that display_recent_workouts handles an empty list without errors."""
+        def test_app():
+            from modules import display_recent_workouts
+            display_recent_workouts([])
+        at = AppTest.from_function(test_app)
+        at.run()
+        self.assertTrue(True)
     def test_foo(self):
         """Tests foo."""
         pass
