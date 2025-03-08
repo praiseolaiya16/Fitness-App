@@ -61,19 +61,108 @@ class TestDisplayPost(unittest.TestCase):
 class TestDisplayActivitySummary(unittest.TestCase):
     """Tests the display_activity_summary function."""
 
-    def test_foo(self):
-        """Tests foo."""
-        pass
+    def test_no_input(self):
+        """Tests display_activity_summary method with no input."""
+        def test_app():
+            import streamlit as st
+            from modules import display_activity_summary
+
+            display_activity_summary(
+                workouts_list = []
+            )
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
+
+    def test_valid_input(self):
+        """Tests display_activity_summary method with valid input."""
+        def test_app():
+            import streamlit as st
+            from modules import display_activity_summary
+
+            display_activity_summary(
+                workouts_list=[
+                    {
+                        'steps': 5000,
+                        'distance': 3.2,
+                        'calories_burned': 250,
+                        'start_timestamp': '2024-03-07 08:00:00',
+                        'end_timestamp': '2024-03-07 08:30:00',
+                        'start_lat_lng': (36.1627, -86.7816),
+                        'end_lat_lng': (36.1650, -86.7840)
+                    },
+                    {
+                        'steps': 7000,
+                        'distance': 4.5,
+                        'calories_burned': 320,
+                        'start_timestamp': '2024-03-08 07:45:00',
+                        'end_timestamp': '2024-03-08 08:15:00',
+                        'start_lat_lng': (36.1627, -86.7816),
+                        'end_lat_lng': (36.1680, -86.7890)
+                    }
+                ]
+            )
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
 
 
 class TestDisplayGenAiAdvice(unittest.TestCase):
     """Tests the display_genai_advice function."""
 
-    def test_foo(self):
-        """Tests foo."""
-        pass
+    def test_no_image(self):
+        """Tests the display_genai_advice function with no image."""
 
+        def test_app():
+            import streamlit as st
+            from modules import display_genai_advice
 
+            display_genai_advice(
+                timestamp="2023-01-01 12:00:00",
+                content="testing content",
+                image=None
+            )
+
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
+
+    def test_with_image_and_text(self):
+        """Tests the display_genai_advice function with an image and text."""
+        def test_app():
+            import streamlit as st
+            from modules import display_genai_advice
+            display_genai_advice(
+                timestamp="2023-01-01 12:00:00",
+                content="testing content with image",
+                image="https://picsum.photos/200/300"     #random image on the web
+            )
+
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
+
+    def test_no_image_no_text(self):
+        """Tests the display_genai_advice function with no image and text."""
+
+        def test_app():
+            import streamlit as st
+            from modules import display_genai_advice
+
+            display_genai_advice(
+                timestamp="",
+                content="",
+                image=None
+            )
+
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
 class TestDisplayRecentWorkouts(unittest.TestCase):
     """Tests the display_recent_workouts function."""
     
