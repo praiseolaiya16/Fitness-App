@@ -277,4 +277,3 @@ def display_genai_advice(timestamp, content, image):
 
     if image:
         st.image(image,use_container_width=True)
-        st.markdown("<h4 style='text-align: center; font-weight: bold;'>Motivational Image</h4>", unsafe_allow_html=True)
