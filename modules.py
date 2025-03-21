@@ -13,6 +13,8 @@ import datetime
 import time
 import random
 from internals import create_component
+from data_fetcher import get_user_workouts
+
 
 RUNNING_IMAGES = [
     "https://images.pexels.com/photos/1552249/pexels-photo-1552249.jpeg?auto=compress&cs=tinysrgb&w=600",
