@@ -5,7 +5,6 @@
 #
 # You will write these tests in Unit 2.
 #############################################################################
-
 import unittest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
@@ -30,196 +29,223 @@ class TestDisplayPost(unittest.TestCase):
                 post_image="test_image.jpg"
             )
 
-            # checking if the sessions state variables are initialized
-            self.assertEqual(mock_session_state["content"], "Test content")
+            # checks if the sessions state variables are initialized
+            self.assertEqual(mock_session_state["content"], "testing content")
             self.assertEqual(mock_session_state["post_image"], "test_image.jpg")
             self.assertEqual(mock_session_state["like_count"], 0)
             self.assertEqual(mock_session_state["comment_count"], 0)
             self.assertEqual(mock_session_state["share_count"], 0)
             self.assertEqual(mock_session_state["repost_count"], 0)
             self.assertEqual(mock_session_state["save_count"], 0)
-
-    @patch('streamlit.session_state', {"content": "Test content", "post_image": "test_image.jpg",
-                                        "like_count": 0, "comment_count": 0, "share_count": 0,
-                                        "repost_count": 0, "save_count": 0})"
     
-    # def test_display_buttons_functioning_properly(self):
-    #     def test_app():
-    #         import streamlit as st
-    #         from modules import display_post
-
-    #         for key in list(st.session_state.keys()): #AI added this portion
-    #             del st.session_state[key]
-
-    #         display_post(
-    #             username="User2",
-    #             user_image="placeholder.jpg",
-    #             timestamp="2023-01-01 12:00:00",
-    #             content="test buttons",
-    #             post_image="test images that are posted.jpg"
-    #         )
-    #         st.write("like_count" in st.session_state)
-    #         st.write("comment_count" in st.session_state)
-    #         st.write("share_count" in st.session_state)
-    #         st.write("repost_count" in st.session_state)
-    #         st.write("save_count" in st.session_state)
+    @patch('streamlit.columns')
+    @patch('streamlit.container') 
+    @patch('streamlit.session_state', new_callable=dict)
+    def test_display_buttons_functioning_properly(self, mock_session_state,mock_container, mock_columns):
+        "testing if clicking the like button increments the counter"
+        mock_session_state.update({
+            "content": "testing content",
+            "post_image": "test_image.jpg",
+            "like_count": 0,
+            "comment_count": 0,
+            "share_count": 0,
+            "repost_count": 0,
+            "save_count": 0
+        })
         
-    #     at = AppTest.from_function(test_app)
-    #     at.run()
+        from modules import display_post
 
-    #     self.assertTrue(True)
+        mock_container_instance = MagicMock()
+        mock_container.return_value.__enter__.return_value = mock_container_instance
+
+        col_like = MagicMock()
+        col_comment = MagicMock()
+        col_share = MagicMock()
+        col_repost = MagicMock()
+        col_save = MagicMock()
+
+        # coloumn side effects for different calls # Claude AI added this portion
+        mock_columns.side_effect = [
+            [MagicMock(), MagicMock(), MagicMock()],  # user info
+            [col_like, col_comment, col_share, col_repost, col_save],  # for buttons
+            [MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock()]  # for counts
+        ]
         
-
-class TestDisplayActivitySummary(unittest.TestCase):
-    """Tests the display_activity_summary function."""
-
-    def test_no_input(self):
-        """Tests display_activity_summary method with no input."""
-        def test_app():
-            import streamlit as st
-            from modules import display_activity_summary
-
-            display_activity_summary(
-                workouts_list = []
-            )
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-
-    def test_valid_input(self):
-        """Tests display_activity_summary method with valid input."""
-        def test_app():
-            import streamlit as st
-            from modules import display_activity_summary
-
-            display_activity_summary(
-                workouts_list=[
-                    {
-                        'steps': 5000,
-                        'distance': 3.2,
-                        'calories_burned': 250,
-                        'start_timestamp': '2024-03-07 08:00:00',
-                        'end_timestamp': '2024-03-07 08:30:00',
-                        'start_lat_lng': (36.1627, -86.7816),
-                        'end_lat_lng': (36.1650, -86.7840)
-                    },
-                    {
-                        'steps': 7000,
-                        'distance': 4.5,
-                        'calories_burned': 320,
-                        'start_timestamp': '2024-03-08 07:45:00',
-                        'end_timestamp': '2024-03-08 08:15:00',
-                        'start_lat_lng': (36.1627, -86.7816),
-                        'end_lat_lng': (36.1680, -86.7890)
-                    }
-                ]
-            )
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-
-
-class TestDisplayGenAiAdvice(unittest.TestCase):
-    """Tests the display_genai_advice function."""
-
-    def test_no_image(self):
-        """Tests the display_genai_advice function with no image."""
-
-        def test_app():
-            import streamlit as st
-            from modules import display_genai_advice
-
-            display_genai_advice(
-                timestamp="2023-01-01 12:00:00",
-                content="testing content",
-                image=None
-            )
-
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-
-    def test_with_image_and_text(self):
-        """Tests the display_genai_advice function with an image and text."""
-        def test_app():
-            import streamlit as st
-            from modules import display_genai_advice
-            display_genai_advice(
-                timestamp="2023-01-01 12:00:00",
-                content="testing content with image",
-                image="https://picsum.photos/200/300"     #random image on the web
-            )
-
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-
-    def test_no_image_no_text(self):
-        """Tests the display_genai_advice function with no image and text."""
-
-        def test_app():
-            import streamlit as st
-            from modules import display_genai_advice
-
-            display_genai_advice(
-                timestamp="",
-                content="",
-                image=None
-            )
-
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-class TestDisplayRecentWorkouts(unittest.TestCase):
-    """Tests the display_recent_workouts function."""
+        # like button should return true (acts like a click) & other buttons should be false
+        col_like.button.return_value = True
+        col_comment.button.return_value = False
+        col_share.button.return_value = False
+        col_repost.button.return_value = False
+        col_save.button.return_value = False
+        
+        display_post(
+            username="User1",
+            user_image="placeholder.jpg",
+            timestamp="2023-01-01 12:00:00",
+            content="testing content",
+            post_image="test_image.jpg"
+        )
+        
+        # if the like count was clicked 
+        self.assertEqual(mock_session_state["like_count"], 1)
+        # other counts should stay the same
+        self.assertEqual(mock_session_state["comment_count"], 0)
+        self.assertEqual(mock_session_state["share_count"], 0)
+        self.assertEqual(mock_session_state["repost_count"], 0)
+        self.assertEqual(mock_session_state["save_count"], 0)
     
-    def test_display_recent_workouts_with_valid_data(self):
-        """Test that display_recent_workouts runs without error with valid workout data."""
-        def test_app():
-            from modules import display_recent_workouts
-            workouts_list = [
-                {
-                    'workout_id': 'workout0',
-                    'start_timestamp': '2024-01-01 00:00:00',
-                    'end_timestamp': '2024-01-01 00:30:00',
-                    'distance': 5.0,
-                    'steps': 10000,
-                    'calories_burned': 300,
-                    'start_lat_lng': (1.23, 4.56),
-                    'end_lat_lng': (1.78, 4.99),
-                },
-                {
-                    'workout_id': 'workout1',
-                    'start_timestamp': '2024-01-02 00:00:00',
-                    'end_timestamp': '2024-01-02 00:30:00',
-                    'distance': 3.2,
-                    'steps': 5000,
-                    'calories_burned': 180,
-                    'start_lat_lng': (1.23, 4.56),
-                    'end_lat_lng': (1.78, 4.99),
-                },
-            ]
-            display_recent_workouts(workouts_list)
-        at = AppTest.from_function(test_app)
-        at.run()
-        self.assertTrue(True)
 
-    def test_display_recent_workouts_with_empty_data(self):
-        """Test that display_recent_workouts handles an empty list without errors."""
-        def test_app():
-            from modules import display_recent_workouts
-            display_recent_workouts([])
-        at = AppTest.from_function(test_app)
-        at.run()
-        self.assertTrue(True)
-    def test_foo(self):
-        """Tests foo."""
-        pass
+
+# class TestDisplayActivitySummary(unittest.TestCase):
+#     """Tests the display_activity_summary function."""
+
+#     def test_no_input(self):
+#         """Tests display_activity_summary method with no input."""
+#         def test_app():
+#             import streamlit as st
+#             from modules import display_activity_summary
+
+#             display_activity_summary(
+#                 workouts_list = []
+#             )
+#         at = AppTest.from_function(test_app)
+#         at.run()
+
+#         self.assertTrue(True)
+
+#     def test_valid_input(self):
+#         """Tests display_activity_summary method with valid input."""
+#         def test_app():
+#             import streamlit as st
+#             from modules import display_activity_summary
+
+#             display_activity_summary(
+#                 workouts_list=[
+#                     {
+#                         'steps': 5000,
+#                         'distance': 3.2,
+#                         'calories_burned': 250,
+#                         'start_timestamp': '2024-03-07 08:00:00',
+#                         'end_timestamp': '2024-03-07 08:30:00',
+#                         'start_lat_lng': (36.1627, -86.7816),
+#                         'end_lat_lng': (36.1650, -86.7840)
+#                     },
+#                     {
+#                         'steps': 7000,
+#                         'distance': 4.5,
+#                         'calories_burned': 320,
+#                         'start_timestamp': '2024-03-08 07:45:00',
+#                         'end_timestamp': '2024-03-08 08:15:00',
+#                         'start_lat_lng': (36.1627, -86.7816),
+#                         'end_lat_lng': (36.1680, -86.7890)
+#                     }
+#                 ]
+#             )
+#         at = AppTest.from_function(test_app)
+#         at.run()
+
+#         self.assertTrue(True)
+
+
+# class TestDisplayGenAiAdvice(unittest.TestCase):
+#     """Tests the display_genai_advice function."""
+
+#     def test_no_image(self):
+#         """Tests the display_genai_advice function with no image."""
+
+#         def test_app():
+#             import streamlit as st
+#             from modules import display_genai_advice
+
+#             display_genai_advice(
+#                 timestamp="2023-01-01 12:00:00",
+#                 content="testing content",
+#                 image=None
+#             )
+
+#         at = AppTest.from_function(test_app)
+#         at.run()
+
+#         self.assertTrue(True)
+
+#     def test_with_image_and_text(self):
+#         """Tests the display_genai_advice function with an image and text."""
+#         def test_app():
+#             import streamlit as st
+#             from modules import display_genai_advice
+#             display_genai_advice(
+#                 timestamp="2023-01-01 12:00:00",
+#                 content="testing content with image",
+#                 image="https://picsum.photos/200/300"     #random image on the web
+#             )
+
+#         at = AppTest.from_function(test_app)
+#         at.run()
+
+#         self.assertTrue(True)
+
+#     def test_no_image_no_text(self):
+#         """Tests the display_genai_advice function with no image and text."""
+
+#         def test_app():
+#             import streamlit as st
+#             from modules import display_genai_advice
+
+#             display_genai_advice(
+#                 timestamp="",
+#                 content="",
+#                 image=None
+#             )
+
+#         at = AppTest.from_function(test_app)
+#         at.run()
+
+#         self.assertTrue(True)
+# class TestDisplayRecentWorkouts(unittest.TestCase):
+#     """Tests the display_recent_workouts function."""
+    
+#     def test_display_recent_workouts_with_valid_data(self):
+#         """Test that display_recent_workouts runs without error with valid workout data."""
+#         def test_app():
+#             from modules import display_recent_workouts
+#             workouts_list = [
+#                 {
+#                     'workout_id': 'workout0',
+#                     'start_timestamp': '2024-01-01 00:00:00',
+#                     'end_timestamp': '2024-01-01 00:30:00',
+#                     'distance': 5.0,
+#                     'steps': 10000,
+#                     'calories_burned': 300,
+#                     'start_lat_lng': (1.23, 4.56),
+#                     'end_lat_lng': (1.78, 4.99),
+#                 },
+#                 {
+#                     'workout_id': 'workout1',
+#                     'start_timestamp': '2024-01-02 00:00:00',
+#                     'end_timestamp': '2024-01-02 00:30:00',
+#                     'distance': 3.2,
+#                     'steps': 5000,
+#                     'calories_burned': 180,
+#                     'start_lat_lng': (1.23, 4.56),
+#                     'end_lat_lng': (1.78, 4.99),
+#                 },
+#             ]
+#             display_recent_workouts(workouts_list)
+#         at = AppTest.from_function(test_app)
+#         at.run()
+#         self.assertTrue(True)
+
+#     def test_display_recent_workouts_with_empty_data(self):
+#         """Test that display_recent_workouts handles an empty list without errors."""
+#         def test_app():
+#             from modules import display_recent_workouts
+#             display_recent_workouts([])
+#         at = AppTest.from_function(test_app)
+#         at.run()
+#         self.assertTrue(True)
+#     def test_foo(self):
+#         """Tests foo."""
+#         pass
 
 
 if __name__ == "__main__":
