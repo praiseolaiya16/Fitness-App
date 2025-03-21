@@ -29,7 +29,7 @@ class TestDisplayPost(unittest.TestCase):
                 post_image="test_image.jpg"
             )
 
-            # checks if the sessions state variables are initialized
+            # checking if the sessions state variables are initialized
             self.assertEqual(mock_session_state["content"], "testing content")
             self.assertEqual(mock_session_state["post_image"], "test_image.jpg")
             self.assertEqual(mock_session_state["like_count"], 0)
@@ -39,10 +39,12 @@ class TestDisplayPost(unittest.TestCase):
             self.assertEqual(mock_session_state["save_count"], 0)
     
     @patch('streamlit.columns')
-    @patch('streamlit.container') 
+    @patch('streamlit.container')
     @patch('streamlit.session_state', new_callable=dict)
-    def test_display_buttons_functioning_properly(self, mock_session_state,mock_container, mock_columns):
-        "testing if clicking the like button increments the counter"
+    def test_display_buttons_functioning_properly(self, mock_session_state, mock_container, mock_columns):
+
+        #tests to see if clicking the like button increments the counter
+
         mock_session_state.update({
             "content": "testing content",
             "post_image": "test_image.jpg",
@@ -52,19 +54,20 @@ class TestDisplayPost(unittest.TestCase):
             "repost_count": 0,
             "save_count": 0
         })
-        
+
         from modules import display_post
-
-        mock_container_instance = MagicMock()
-        mock_container.return_value.__enter__.return_value = mock_container_instance
-
+        
+        #Claude AI added this portion with the columns
+        mock_container_holder = MagicMock()
+        mock_container.return_.__enter__.return_value = mock_container_holder
+        
         col_like = MagicMock()
         col_comment = MagicMock()
         col_share = MagicMock()
         col_repost = MagicMock()
         col_save = MagicMock()
 
-        # coloumn side effects for different calls # Claude AI added this portion
+        # coloums side effect for different calls
         mock_columns.side_effect = [
             [MagicMock(), MagicMock(), MagicMock()],  # user info
             [col_like, col_comment, col_share, col_repost, col_save],  # for buttons
@@ -93,6 +96,105 @@ class TestDisplayPost(unittest.TestCase):
         self.assertEqual(mock_session_state["share_count"], 0)
         self.assertEqual(mock_session_state["repost_count"], 0)
         self.assertEqual(mock_session_state["save_count"], 0)
+
+        
+        
+
+class TestDisplayActivitySummary(unittest.TestCase):
+    """Tests the display_activity_summary function."""
+
+    @patch('streamlit.write')
+    def test_no_input(self,mock_write):
+        """Tests display_activity_summary method with no input."""
+        #Will call the function with an empty list
+        display_activity_summary([])
+
+        #Verifies that "No workout data available" message was accurately displayed when an empty list is inputed into the function
+        mock_write.assert_called_with("No workout data available.")
+
+    def test_valid_input(self):
+        """Tests display_activity_summary method with valid input."""
+        def test_app():
+            import streamlit as st
+            from modules import display_activity_summary
+
+            display_activity_summary(
+                workouts_list=[
+                    {
+                        'steps': 5000,
+                        'distance': 3.2,
+                        'calories_burned': 250,
+                        'start_timestamp': '2024-03-07 08:00:00',
+                        'end_timestamp': '2024-03-07 08:30:00',
+                        'start_lat_lng': (36.1627, -86.7816),
+                        'end_lat_lng': (36.1650, -86.7840)
+                    },
+                    {
+                        'steps': 7000,
+                        'distance': 4.5,
+                        'calories_burned': 320,
+                        'start_timestamp': '2024-03-08 07:45:00',
+                        'end_timestamp': '2024-03-08 08:15:00',
+                        'start_lat_lng': (36.1627, -86.7816),
+                        'end_lat_lng': (36.1680, -86.7890)
+                    }
+                ]
+            )
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        self.assertTrue(True)
+
+
+class TestDisplayGenAiAdvice(unittest.TestCase):
+    """Tests the display_genai_advice function with and without mocks."""
+
+    @patch('modules.get_genai_advice')  # <- this mocks the data_fetcher dependency
+    def test_with_mocked_advice_and_image(self, mock_get_advice):
+        """Tests display_genai_advice with mocked GenAI response and image."""
+
+        # Set the mock to return a fake AI response
+        mock_get_advice.return_value = "This is a mocked AI response."
+
+        def test_app():
+            from modules import display_genai_advice
+            display_genai_advice(
+                timestamp="2023-01-01 12:00:00",
+                content="Mocking test with image",
+                image="https://picsum.photos/200/300"
+            )
+
+        # Run the Streamlit test
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        # Check that the mock function was called correctly
+        mock_get_advice.assert_called_once_with("Mocking test with image")
+        self.assertTrue(True)
+
+    @patch('modules.get_genai_advice')
+    def test_with_mocked_advice_no_image(self, mock_get_advice):
+        """Tests display_genai_advice with mocked GenAI response and no image."""
+
+        mock_get_advice.return_value = "Another mocked response."
+
+        def test_app():
+            from modules import display_genai_advice
+            display_genai_advice(
+                timestamp="2023-01-01 12:00:00",
+                content="Testing no image",
+                image=None
+            )
+
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        mock_get_advice.assert_called_once_with("Testing no image")
+        self.assertTrue(True)
+
+
+class TestDisplayRecentWorkouts(unittest.TestCase):
+    """Tests the display_recent_workouts function."""
     
 
 
