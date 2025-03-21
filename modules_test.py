@@ -62,19 +62,14 @@ class TestDisplayPost(unittest.TestCase):
 class TestDisplayActivitySummary(unittest.TestCase):
     """Tests the display_activity_summary function."""
 
-    def test_no_input(self):
+    @patch('streamlit.write')
+    def test_no_input(self,mock_write):
         """Tests display_activity_summary method with no input."""
-        def test_app():
-            import streamlit as st
-            from modules import display_activity_summary
+        #Will call the function with an empty list
+        display_activity_summary([])
 
-            display_activity_summary(
-                workouts_list = []
-            )
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
+        #Verifies that "No workout data available" message was accurately displayed when an empty list is inputed into the function
+        mock_write.assert_called_with("No workout data available.")
 
     def test_valid_input(self):
         """Tests display_activity_summary method with valid input."""
