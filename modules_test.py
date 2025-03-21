@@ -10,13 +10,16 @@ import unittest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 from modules import display_post, display_activity_summary, display_genai_advice, display_recent_workouts
+from unittest.mock import patch, MagicMock
 
 # Write your tests below
 class TestDisplayPost(unittest.TestCase):
-    """Tests the display_post function."""
-    def test_display_post_functions_properly(self):
-        def test_app():
-            import streamlit as st 
+    """Tests the display_post function using mocks."""
+    
+    @patch('streamlit.session_state', new_callable=dict)
+    def test_display_post_functions_properly(self, mock_session_state):
+            "testing if session state variables are initialized"
+
             from modules import display_post
 
             display_post(
@@ -24,38 +27,47 @@ class TestDisplayPost(unittest.TestCase):
                 user_image="placecholder.jpg",
                 timestamp="2023-01-01 12:00:00",
                 content="testing content",
-                post_image="None"
+                post_image="test_image.jpg"
             )
-        at = AppTest.from_function(test_app)
-        at.run()
 
-        self.assertTrue(True)
+            # checking if the sessions state variables are initialized
+            self.assertEqual(mock_session_state["content"], "Test content")
+            self.assertEqual(mock_session_state["post_image"], "test_image.jpg")
+            self.assertEqual(mock_session_state["like_count"], 0)
+            self.assertEqual(mock_session_state["comment_count"], 0)
+            self.assertEqual(mock_session_state["share_count"], 0)
+            self.assertEqual(mock_session_state["repost_count"], 0)
+            self.assertEqual(mock_session_state["save_count"], 0)
+
+    @patch('streamlit.session_state', {"content": "Test content", "post_image": "test_image.jpg",
+                                        "like_count": 0, "comment_count": 0, "share_count": 0,
+                                        "repost_count": 0, "save_count": 0})"
     
-    def test_display_buttons_functioning_properly(self):
-        def test_app():
-            import streamlit as st
-            from modules import display_post
+    # def test_display_buttons_functioning_properly(self):
+    #     def test_app():
+    #         import streamlit as st
+    #         from modules import display_post
 
-            for key in list(st.session_state.keys()): #AI added this portion
-                del st.session_state[key]
+    #         for key in list(st.session_state.keys()): #AI added this portion
+    #             del st.session_state[key]
 
-            display_post(
-                username="User2",
-                user_image="placeholder.jpg",
-                timestamp="2023-01-01 12:00:00",
-                content="test buttons",
-                post_image="test images that are posted.jpg"
-            )
-            st.write("like_count" in st.session_state)
-            st.write("comment_count" in st.session_state)
-            st.write("share_count" in st.session_state)
-            st.write("repost_count" in st.session_state)
-            st.write("save_count" in st.session_state)
+    #         display_post(
+    #             username="User2",
+    #             user_image="placeholder.jpg",
+    #             timestamp="2023-01-01 12:00:00",
+    #             content="test buttons",
+    #             post_image="test images that are posted.jpg"
+    #         )
+    #         st.write("like_count" in st.session_state)
+    #         st.write("comment_count" in st.session_state)
+    #         st.write("share_count" in st.session_state)
+    #         st.write("repost_count" in st.session_state)
+    #         st.write("save_count" in st.session_state)
         
-        at = AppTest.from_function(test_app)
-        at.run()
+    #     at = AppTest.from_function(test_app)
+    #     at.run()
 
-        self.assertTrue(True)
+    #     self.assertTrue(True)
         
 
 class TestDisplayActivitySummary(unittest.TestCase):
