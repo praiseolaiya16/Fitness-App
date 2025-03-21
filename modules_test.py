@@ -10,6 +10,7 @@ import unittest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 from modules import display_post, display_activity_summary, display_genai_advice, display_recent_workouts
+from unittest.mock import patch
 
 # Write your tests below
 class TestDisplayPost(unittest.TestCase):
@@ -110,59 +111,52 @@ class TestDisplayActivitySummary(unittest.TestCase):
 
 
 class TestDisplayGenAiAdvice(unittest.TestCase):
-    """Tests the display_genai_advice function."""
+    """Tests the display_genai_advice function with and without mocks."""
 
-    def test_no_image(self):
-        """Tests the display_genai_advice function with no image."""
+    @patch('modules.get_genai_advice')  # <- this mocks the data_fetcher dependency
+    def test_with_mocked_advice_and_image(self, mock_get_advice):
+        """Tests display_genai_advice with mocked GenAI response and image."""
+
+        # Set the mock to return a fake AI response
+        mock_get_advice.return_value = "This is a mocked AI response."
 
         def test_app():
-            import streamlit as st
             from modules import display_genai_advice
-
             display_genai_advice(
                 timestamp="2023-01-01 12:00:00",
-                content="testing content",
+                content="Mocking test with image",
+                image="https://picsum.photos/200/300"
+            )
+
+        # Run the Streamlit test
+        at = AppTest.from_function(test_app)
+        at.run()
+
+        # Check that the mock function was called correctly
+        mock_get_advice.assert_called_once_with("Mocking test with image")
+        self.assertTrue(True)
+
+    @patch('modules.get_genai_advice')
+    def test_with_mocked_advice_no_image(self, mock_get_advice):
+        """Tests display_genai_advice with mocked GenAI response and no image."""
+
+        mock_get_advice.return_value = "Another mocked response."
+
+        def test_app():
+            from modules import display_genai_advice
+            display_genai_advice(
+                timestamp="2023-01-01 12:00:00",
+                content="Testing no image",
                 image=None
             )
 
         at = AppTest.from_function(test_app)
         at.run()
 
+        mock_get_advice.assert_called_once_with("Testing no image")
         self.assertTrue(True)
 
-    def test_with_image_and_text(self):
-        """Tests the display_genai_advice function with an image and text."""
-        def test_app():
-            import streamlit as st
-            from modules import display_genai_advice
-            display_genai_advice(
-                timestamp="2023-01-01 12:00:00",
-                content="testing content with image",
-                image="https://picsum.photos/200/300"     #random image on the web
-            )
 
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
-
-    def test_no_image_no_text(self):
-        """Tests the display_genai_advice function with no image and text."""
-
-        def test_app():
-            import streamlit as st
-            from modules import display_genai_advice
-
-            display_genai_advice(
-                timestamp="",
-                content="",
-                image=None
-            )
-
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
 class TestDisplayRecentWorkouts(unittest.TestCase):
     """Tests the display_recent_workouts function."""
     
