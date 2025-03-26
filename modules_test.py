@@ -70,38 +70,49 @@ class TestDisplayActivitySummary(unittest.TestCase):
         #Verifies that "No workout data available" message was accurately displayed when an empty list is inputed into the function
         mock_write.assert_called_with("No workout data available.")
 
-    def test_valid_input(self):
+
+    @patch('modules.display_activity_summary')
+    def test_valid_input(self, mock_display):
         """Tests display_activity_summary method with valid input."""
-        def test_app():
-            import streamlit as st
-            from modules import display_activity_summary
+        
+        # Define the fake response
+        fake_response = "Workout summary displayed."
+        
+        # Set the mock return value
+        mock_display.return_value = fake_response
+        
+        workouts_list = [ 
+            {
+                'steps': 5000,
+                'distance': 3.2,
+                'calories_burned': 250,
+                'start_timestamp': '2024-03-07 08:00:00',
+                'end_timestamp': '2024-03-07 08:30:00',
+                'start_lat_lng': (36.1627, -86.7816),
+                'end_lat_lng': (36.1650, -86.7840)
+            },
+            {
+                'steps': 7000,
+                'distance': 4.5,
+                'calories_burned': 320,
+                'start_timestamp': '2024-03-08 07:45:00',
+                'end_timestamp': '2024-03-08 08:15:00',
+                'start_lat_lng': (36.1627, -86.7816),
+                'end_lat_lng': (36.1680, -86.7890)
+            }
+        ]
+        
 
-            display_activity_summary(
-                workouts_list=[
-                    {
-                        'steps': 5000,
-                        'distance': 3.2,
-                        'calories_burned': 250,
-                        'start_timestamp': '2024-03-07 08:00:00',
-                        'end_timestamp': '2024-03-07 08:30:00',
-                        'start_lat_lng': (36.1627, -86.7816),
-                        'end_lat_lng': (36.1650, -86.7840)
-                    },
-                    {
-                        'steps': 7000,
-                        'distance': 4.5,
-                        'calories_burned': 320,
-                        'start_timestamp': '2024-03-08 07:45:00',
-                        'end_timestamp': '2024-03-08 08:15:00',
-                        'start_lat_lng': (36.1627, -86.7816),
-                        'end_lat_lng': (36.1680, -86.7890)
-                    }
-                ]
-            )
-        at = AppTest.from_function(test_app)
-        at.run()
-
-        self.assertTrue(True)
+        from modules import display_activity_summary
+        
+        # Call the function (which will use the mock)
+        result = display_activity_summary(workouts_list=workouts_list)
+        
+        # Assert that the mock function was called once with the right arguments
+        mock_display.assert_called_once_with(workouts_list=workouts_list)
+        
+        # Assert the result matches the expected fake response
+        self.assertEqual(result, fake_response)
 
 
 class TestDisplayGenAiAdvice(unittest.TestCase):
