@@ -8,6 +8,8 @@
 import streamlit as st
 from modules import display_my_custom_component, display_post, display_genai_advice, display_activity_summary, display_recent_workouts
 from data_fetcher import get_user_posts, get_genai_advice, get_user_profile, get_user_sensor_data, get_user_workouts
+from community_page import display_community_page
+
 
 #Uses sidebar navigation
 def display_app_page():
@@ -23,9 +25,7 @@ def display_app_page():
 
     # Display selected page content
     if page == "Home":
-    # Display user profile information
-        st.header(f"Hello, {user_profile['full_name']}!")  # Line written by Gemini
-        st.image(user_profile['profile_image'], width=1000)  # Line written by Gemini
+        display_community_page(user_id, user_profile, workouts_list)
 
     elif page == "Activity Summary":
         display_activity_summary(workouts_list)

@@ -8,6 +8,8 @@
 # testing earlier units.
 #############################################################################
 
+import vertexai
+from vertexai.generative_models import GenerativeModel
 import random
 
 users = {
@@ -132,24 +134,23 @@ def get_user_posts(user_id):
 
 
 def get_genai_advice(user_id):
-    """Returns the most recent advice from the genai model.
-
-    This function currently returns random data. You will re-write it in Unit 3.
-    """
-    advice = random.choice([
-        'Your heart rate indicates you can push yourself further. You got this!',
-        "You're doing great! Keep up the good work.",
-        'You worked hard yesterday, take it easy today.',
-        'You have burned 100 calories so far today!',
-    ])
-    image = random.choice([
-        'https://plus.unsplash.com/premium_photo-1669048780129-051d670fa2d1?q=80&w=3870&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-        'https://media.istockphoto.com/id/1681619429/photo/silhouette-of-positive-man-celebrating-on-mountain-top-with-arms-raised-up-silhouette-of-man.jpg?s=2048x2048&w=is&k=20&c=4e3GQoI9L8Y5djJ0xvd3rMBUUWHvBeVokKFV-oz7fEA=',
-        'https://media.istockphoto.com/id/1071104734/photo/woman-silhouette-at-sunset-on-hill.jpg?s=2048x2048&w=is&k=20&c=7rKu_dOVuONgqTrXdDQY3RDPIcyyB-s_4_dRx116dV4='
-    ])
-    return {
-        'advice_id': 'advice1',
-        'timestamp': '2024-01-01 00:00:00',
-        'content': advice,
-        'image': image,
-    }
+    """Generates advice and motivation for the user based off user information."""
+    try:
+        # Initialize Vertex AI
+        vertexai.init(project="section-a6-dream-team", location="us-central1")
+        
+        # Create the model
+        model = GenerativeModel("gemini-1.0-pro")
+        
+        # Simple prompt for general fitness advice
+        prompt = f"Generate a short, motivational fitness tip. Keep it to 1-2 sentences and make it encouraging."
+        
+        # Generate the advice
+        response = model.generate_content(prompt)
+        
+        # Return the generated advice
+        return response.text.strip()
+    
+    except Exception as e:
+        # Fallback advice in case of API errors
+        return f" Remember that every step counts on your fitness journey. Keep going!"
