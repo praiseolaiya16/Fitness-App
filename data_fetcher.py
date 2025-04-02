@@ -7,9 +7,7 @@
 # data returned in the meantime. We will replace this file with other data when
 # testing earlier units.
 #############################################################################
-
-import vertexai
-from vertexai.generative_models import GenerativeModel
+from google.cloud import bigquery
 import random
 
 users = {
@@ -48,7 +46,42 @@ def get_user_sensor_data(user_id, workout_id):
     """Returns a list of timestampped information for a given workout.
 
     This function currently returns random data. You will re-write it in Unit 3.
+
+    user_id (str): the ID of the user
+    workout_id (str): the ID of the workout
     """
+    client = bigquery.Client()
+    query= f"""
+    SELECT
+        st.Name as sensor_type,
+        sd.Timestamp as timestamp,
+        sd.SensorValue as data,
+        st.Units as units
+    
+    FROM
+        `{section-a6-dream-team}.{section-a6-dream-team.ISE}.SensorData` sd
+    JOIN
+        `{section-a6-dream-team}.{section-a6-dream-team.ISE}.SensorTypes` st
+    ON
+        sd.SensorId = st.SensorId
+    WHERE
+        sd.WorkoutID = '{workout_id}'
+    ORDER BY
+        sd.Timestamp
+    """
+
+    try: 
+        query_job = client.query(query)
+
+        results = query_job = client.query(query)
+
+        results = query_job.result()
+        sensor_data = [dict(row) for row in results]
+
+        return sensor_data
+    except Exception as e:
+        print(f"Can't retrieve sensor data: {e}")
+
     sensor_data = []
     sensor_types = [
         'accelerometer',
@@ -68,6 +101,8 @@ def get_user_sensor_data(user_id, workout_id):
             {'sensor_type': sensor_type, 'timestamp': timestamp, 'data': data}
         )
     return sensor_data
+
+
 
 
 def get_user_workouts(user_id):
