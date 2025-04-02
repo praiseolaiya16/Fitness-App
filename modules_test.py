@@ -96,45 +96,53 @@ class TestDisplayActivitySummary(unittest.TestCase):
         # self.assertEqual(result, fake_response)
 
 class TestDisplayGenAiAdvice(unittest.TestCase):
-    """Tests the display_genai_advice function using mocks and real output."""
-
-    @patch('modules.get_genai_advice')
-    def test_display_genai_advice_with_image(self, mock_get_advice):
+    @patch("streamlit.image")
+    @patch("streamlit.markdown")
+    @patch("streamlit.write")
+    @patch("modules.get_genai_advice")
+    def test_display_genai_advice_with_image(self, mock_get_advice, mock_write, mock_markdown, mock_image):
         mock_get_advice.return_value = "This is a mocked AI response."
 
-        def test_app():
-            from modules import display_genai_advice
-            display_genai_advice(
-                timestamp="2023-01-01 12:00:00",
-                content="What’s some good advice?",
-                image="https://picsum.photos/200/300"
-            )
+        display_genai_advice(
+            timestamp="2023-01-01 12:00:00",
+            content="What’s some good advice?",
+            image="https://picsum.photos/200/300"
+        )
 
-        at = AppTest.from_function(test_app)
-        at.run()
-
+        # Check genAI was called with content
         mock_get_advice.assert_called_once_with("What’s some good advice?")
-        self.assertTrue(any("This is a mocked AI response." in element.value for element in at.markdown))
-        self.assertTrue(any("https://picsum.photos/200/300" in img.url for img in at.elements("image")))
 
-    @patch('modules.get_genai_advice')
-    def test_display_genai_advice_without_image(self, mock_get_advice):
+        # Check streamlit rendering calls
+        mock_markdown.assert_any_call("### 🌟 AI-Generated Advice")
+        mock_write.assert_any_call("🕒 **Timestamp:** 2023-01-01 12:00:00")
+        mock_markdown.assert_any_call("💬 **Advice:** This is a mocked AI response.")
+        mock_image.assert_called_once_with("https://picsum.photos/200/300", use_container_width=True)
+
+    @patch("streamlit.image")
+    @patch("streamlit.markdown")
+    @patch("streamlit.write")
+    @patch("modules.get_genai_advice")
+    def test_display_genai_advice_without_image(self, mock_get_advice, mock_write, mock_markdown, mock_image):
         mock_get_advice.return_value = "Advice with no image."
 
-        def test_app():
-            from modules import display_genai_advice
-            display_genai_advice(
-                timestamp="2023-01-01 12:00:00",
-                content="Just give me advice.",
-                image=None
-            )
+        display_genai_advice(
+            timestamp="2023-01-01 12:00:00",
+            content="Just give me advice.",
+            image=None
+        )
 
-        at = AppTest.from_function(test_app)
-        at.run()
-
+        # Check genAI was called with content
         mock_get_advice.assert_called_once_with("Just give me advice.")
-        self.assertTrue(any("Advice with no image." in element.value for element in at.markdown))
-        self.assertEqual(len(at.elements("image")), 0)
+
+        # Check rendering
+        mock_markdown.assert_any_call("### 🌟 AI-Generated Advice")
+        mock_write.assert_any_call("🕒 **Timestamp:** 2023-01-01 12:00:00")
+        mock_markdown.assert_any_call("💬 **Advice:** Advice with no image.")
+
+        # Ensure no image was rendered
+        mock_image.assert_not_called()
+
+
 
 
 class TestDisplayRecentWorkouts(unittest.TestCase):
