@@ -14,6 +14,9 @@ import time
 import random
 from internals import create_component
 from data_fetcher import get_user_workouts
+from data_fetcher import get_genai_advice  
+
+
 
 
 RUNNING_IMAGES = [
@@ -273,9 +276,11 @@ def display_recent_workouts(workouts_list):
 
 def display_genai_advice(timestamp, content, image):
     """Display AI-generated advice with timestamp, content, and optional image."""
+    advice = get_genai_advice(content)
+
     st.markdown("### 🌟 AI-Generated Advice")
     st.write(f"🕒 **Timestamp:** {timestamp}")
-    st.write(f"💬 **Advice:** {content}")
+    st.markdown(f"💬 **Advice:** {advice}")
 
     if image:
-        st.image(image,use_container_width=True)
+        st.image(image, use_container_width=True)
