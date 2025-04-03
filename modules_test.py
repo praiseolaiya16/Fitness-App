@@ -101,7 +101,12 @@ class TestDisplayGenAiAdvice(unittest.TestCase):
     @patch("streamlit.write")
     @patch("modules.get_genai_advice")
     def test_display_genai_advice_with_image(self, mock_get_advice, mock_write, mock_markdown, mock_image):
-        mock_get_advice.return_value = "This is a mocked AI response."
+        mock_get_advice.return_value = {
+            "advice_id": "test123",
+            "timestamp": "2025-04-03 12:15:35",
+            "content": "This is a mocked AI response.",
+            "image": "https://picsum.photos/200/300"
+        }
 
         display_genai_advice(
             timestamp="2023-01-01 12:00:00",
@@ -123,7 +128,12 @@ class TestDisplayGenAiAdvice(unittest.TestCase):
     @patch("streamlit.write")
     @patch("modules.get_genai_advice")
     def test_display_genai_advice_without_image(self, mock_get_advice, mock_write, mock_markdown, mock_image):
-        mock_get_advice.return_value = "Advice with no image."
+        mock_get_advice.return_value = {
+            "advice_id": "test124",
+            "timestamp": "2023-01-01 12:00:00",
+            "content": "Advice with no image.",
+            "image": None
+        }
 
         display_genai_advice(
             timestamp="2023-01-01 12:00:00",
@@ -141,6 +151,8 @@ class TestDisplayGenAiAdvice(unittest.TestCase):
 
         # Ensure no image was rendered
         mock_image.assert_not_called()
+
+        
 
 
 
