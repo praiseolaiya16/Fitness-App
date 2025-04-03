@@ -8,6 +8,8 @@
 # testing earlier units.
 #############################################################################
 from google.cloud import bigquery
+from google.cloud.bigquery import QueryJobConfig
+from google.cloud.bigquery import ScalarQueryParameter
 import random
 
 users = {
@@ -44,67 +46,59 @@ users = {
 
 def get_user_sensor_data(user_id, workout_id):
     """Returns a list of timestampped information for a given workout.
-
-    This function currently returns random data. You will re-write it in Unit 3.
-
-    user_id (str): the ID of the user
-    workout_id (str): the ID of the workout
+    Args: 
+        user_id(str): the ID of the user
+        workout_id(str): the ID of the workout
+    Returns:
+        list: A list of sensor data from the workout. Each item in the lis is a dictionary with keys
+        sensor_type, timestamp, data, units 
     """
     client = bigquery.Client()
-    query= f"""
+
+    query="""
     SELECT
-        st.Name as sensor_type,
-        sd.Timestamp as timestamp,
-        sd.SensorValue as data,
-        st.Units as units
-    
+        st.Name AS sensor_type,
+        sd.Timestamp AS timestamp,
+        sd.SensorValue AS data,
+        st.Units AS units
     FROM
-        `{section-a6-dream-team}.{section-a6-dream-team.ISE}.SensorData` sd
+        `section-a6-dream-team.ISE.SensorData` sd
     JOIN
-        `{section-a6-dream-team}.{section-a6-dream-team.ISE}.SensorTypes` st
-    ON
-        sd.SensorId = st.SensorId
+        `section-a6-dream-team.ISE.SensorTypes` st ON sd.SensorId = st.SensorId
+    JOIN
+        `section-a6-dream-team.ISE.Workouts` w ON sd.WorkoutID = w.WorkoutID
     WHERE
-        sd.WorkoutID = '{workout_id}'
+        w.UserId = @userId AND
+        sd.WorkoutID = @workoutId
     ORDER BY
         sd.Timestamp
     """
 
-    try: 
-        query_job = client.query(query)
+    # config query params
+    job_config = QueryJobConfig (
+        query_parameters = [
+            ScalarQueryParameter("userId", "STRING", user_id),
+            ScalarQueryParameter("workoutId", "STRING", workout_id)
+        ]
+    )
 
-        results = query_job = client.query(query)
-
-        results = query_job.result()
-        sensor_data = [dict(row) for row in results]
-
-        return sensor_data
-    except Exception as e:
-        print(f"Can't retrieve sensor data: {e}")
+    query_job = client.query(query, job_config=job_config)
 
     sensor_data = []
-    sensor_types = [
-        'accelerometer',
-        'gyroscope',
-        'pressure',
-        'temperature',
-        'heart_rate',
-    ]
-    for index in range(random.randint(5, 100)):
-        random_minute = str(random.randint(0, 59))
-        if len(random_minute) == 1:
-            random_minute = '0' + random_minute
-        timestamp = '2024-01-01 00:' + random_minute + ':00'
-        data = random.random() * 100
-        sensor_type = random.choice(sensor_types)
-        sensor_data.append(
-            {'sensor_type': sensor_type, 'timestamp': timestamp, 'data': data}
-        )
+    for row in query_job:
+        timestamp_str = row.timestamp.strftime("%Y-%m-%d %H:%M:%S") if hasattr(row.timestamp, "strftime") else str(row.timestamp) # ClaudeAI added this portion
+        
+        sensor_reading = {
+            'sensor_type': row.sensor_type,
+            'timestamp': timestamp_str,
+            'data': float(row.data),
+            'units': row.units
+        }
+        sensor_data.append(sensor_reading)
+
     return sensor_data
-
-
-
-
+   
+    
 def get_user_workouts(user_id):
     """Returns a list of user's workouts.
 

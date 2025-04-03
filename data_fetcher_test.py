@@ -6,7 +6,7 @@
 #############################################################################
 
 import unittest
-from data_fetcher import get_user_profile, get_genai_advice
+from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data
 from unittest.mock import patch, MagicMock
 import datetime
 
@@ -118,6 +118,71 @@ class TestGetGenAIAdvice(unittest.TestCase):
             self.assertEqual(result["image"], "https://images.unsplash.com/test-image")
             self.assertTrue("advice_id" in result)
             self.assertTrue("timestamp" in result)
+
+
+class TestGetUserSensorData(unittest.TestCase):
+    @patch('data_fetcher.bigquery.Client')
+    def test_check_bigquery_processes_data(self, mock_client):
+    
+        mock_query_job = MagicMock() 
+        mock_client.return_value.query.return_value = mock_query_job
+        
+        # rows that simulate query results
+        mock_row1 = MagicMock()
+        mock_row1.sensor_type = "heart_rate"
+        mock_row1.timestamp = datetime.datetime(2024, 7, 29, 10, 30, 0)
+        mock_row1.data = 75.5
+        mock_row1.units = "bpm"
+        
+        mock_row2 = MagicMock()
+        mock_row2.sensor_type = "temperature"
+        mock_row2.timestamp = datetime.datetime(2024, 7, 29, 10, 31, 0)
+        mock_row2.data = 37.2
+        mock_row2.units = "°C"
+        
+        
+        mock_query_job.__iter__.return_value = [mock_row1, mock_row2]
+        
+        # calling function w/ test parameters
+        user_id = "user2"
+        workout_id = "workout2"
+        result = get_user_sensor_data(user_id, workout_id)
+        
+        
+        self.assertEqual(len(result), 2)
+        
+        # first sensor reading
+        self.assertEqual(result[0]['sensor_type'], "heart_rate")
+        self.assertEqual(result[0]['timestamp'], "2024-07-29 10:30:00")
+        self.assertEqual(result[0]['data'], 75.5)
+        self.assertEqual(result[0]['units'], "bpm")
+        
+        # second sensor reading
+        self.assertEqual(result[1]['sensor_type'], "temperature")
+        self.assertEqual(result[1]['timestamp'], "2024-07-29 10:31:00")
+        self.assertEqual(result[1]['data'], 37.2)
+        self.assertEqual(result[1]['units'], "°C")
+    
+    @patch('data_fetcher.bigquery.Client')
+    def test_get_user_sensor_data_empty_output(self, mock_client):
+        """ tests that empty results are handled properly """
+        mock_query_job = MagicMock()
+        mock_client.return_value.query.return_value = mock_query_job
+
+        mock_query_job.__iter__.return_value = []
+
+        user_id = "user99"
+        workout_id = "doesn't_exist_workout"
+        result = get_user_sensor_data(user_id, workout_id)
+
+        mock_client.return_value.query.assert_called_once()
+
+        query_arg = mock_client.return_value.query.call_args[0][0]
+        self.assertIn("@userId", query_arg)
+        self.assertIn("@workoutId", query_arg)
+
+        self.assertEqual(result, [])
+        self.assertEqual(len(result), 0)
 
 if __name__ == "__main__":
     unittest.main()
