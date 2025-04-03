@@ -274,13 +274,13 @@ def display_recent_workouts(workouts_list):
             
             st.markdown("---")
 
-def display_genai_advice(timestamp, content, image):
+def display_genai_advice(timestamp, content, image=None):
     """Display AI-generated advice with timestamp, content, and optional image."""
-    advice = get_genai_advice(content)
+    advice_dict = get_genai_advice(content)
 
     st.markdown("### 🌟 AI-Generated Advice")
     st.write(f"🕒 **Timestamp:** {timestamp}")
-    st.markdown(f"💬 **Advice:** {advice}")
+    st.markdown(f"💬 **Advice:** {advice_dict['content']}")
 
-    if image:
-        st.image(image, use_container_width=True)
+    if advice_dict.get("image"):
+        st.image(advice_dict["image"], use_container_width=True)
