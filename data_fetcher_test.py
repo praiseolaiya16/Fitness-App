@@ -6,7 +6,10 @@
 #############################################################################
 
 import unittest
-from data_fetcher import get_user_profile
+from data_fetcher import get_user_profile, get_genai_advice
+from unittest.mock import patch, MagicMock
+import datetime
+
 
 class TestDataFetcher(unittest.TestCase):
 
@@ -26,6 +29,95 @@ class TestDataFetcher(unittest.TestCase):
         """Test that get_user_profile raises ValueError for an invalid user_id."""
         with self.assertRaises(ValueError):
             get_user_profile('nonexistent_user')
+
+
+class TestGetGenAIAdvice(unittest.TestCase):
+    
+    @patch('vertexai.init')
+    @patch('vertexai.generative_models.GenerativeModel')
+    @patch('random.random')
+    @patch('random.choice')
+    def test_successful_advice_generation_with_workouts(self, mock_random_choice, mock_random, mock_generative_model, mock_vertexai_init):
+        """Test the happy path with workout data available."""
+        
+        mock_random.return_value = 0.5  # Less than 0.7, so image will be included
+        mock_random_choice.return_value = "https://images.unsplash.com/test-image"
+        
+        # Mock the imported functions
+        with patch('data_fetcher.get_user_profile') as mock_get_profile, \
+            patch('data_fetcher.get_user_workouts') as mock_get_workouts:
+            
+            mock_get_profile.return_value = {
+                'full_name': 'Bob Smith',
+                'username': 'bobsmith'
+            }
+            
+            mock_get_workouts.return_value = [
+                {
+                    'workout_id': 'workout1',
+                    'start_timestamp': '2025-04-01 07:00:00',
+                    'end_timestamp': '2025-04-01 08:00:00',
+                    'steps': 8000,
+                    'distance': 5.0,
+                    'calories_burned': 400
+                },
+                {
+                    'workout_id': 'workout2',
+                    'start_timestamp': '2025-04-01 09:00:00',
+                    'end_timestamp': '2025-04-01 10:00:00',
+                    'steps': 10000,
+                    'distance': 6.5,
+                    'calories_burned': 500
+                }
+            ]
+            
+            result = get_genai_advice("user2")
+            
+            # Assertions - only check that content exists and is a string
+            self.assertTrue(isinstance(result["content"], str))
+            self.assertTrue(len(result["content"]) > 0)
+            self.assertEqual(result["image"], "https://images.unsplash.com/test-image")
+            self.assertTrue("advice_id" in result)
+            self.assertTrue("timestamp" in result)
+            
+            # Verify only that the function was called
+            mock_get_profile.assert_called_once_with("user2")
+            mock_get_workouts.assert_called_once_with("user2")
+    
+    @patch('random.random')
+    @patch('random.choice')
+    def test_advice_generation_exception_handling(self, mock_random_choice, mock_random):
+        """Test error handling when the API call fails."""
+        mock_random.return_value = 0.5  # Less than 0.7, so image will be included
+        mock_random_choice.return_value = "https://images.unsplash.com/test-image"
+        
+        # Mock the imported functions to simulate normal behavior
+        with patch('data_fetcher.get_user_profile') as mock_get_profile, \
+             patch('data_fetcher.get_user_workouts') as mock_get_workouts, \
+             patch('vertexai.init', side_effect=Exception("API Error")):  # Force exception
+            
+            # Setup return values
+            mock_get_profile.return_value = {
+                'full_name': 'Charlie Brown',
+                'username': 'charlieb'
+            }
+            
+            mock_get_workouts.return_value = [
+                {
+                    'workout_id': 'workout3',
+                    'steps': 7000,
+                    'distance': 4.0,
+                    'calories_burned': 350
+                }
+            ]
+            
+            result = get_genai_advice("user3")
+            
+            # Assertions - should get fallback message
+            self.assertEqual(result["content"], "Keep up the good work on your fitness journey! Your dedication is inspiring.")
+            self.assertEqual(result["image"], "https://images.unsplash.com/test-image")
+            self.assertTrue("advice_id" in result)
+            self.assertTrue("timestamp" in result)
 
 if __name__ == "__main__":
     unittest.main()
