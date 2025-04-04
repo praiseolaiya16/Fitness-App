@@ -10,7 +10,11 @@
 from google.cloud import bigquery
 from google.cloud.bigquery import QueryJobConfig
 from google.cloud.bigquery import ScalarQueryParameter
+from vertexai import generative_models
+from vertexai.generative_models import GenerativeModel
+import vertexai
 import random
+
 
 users = {
     'user1': {
