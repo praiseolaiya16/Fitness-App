@@ -210,7 +210,8 @@ def get_friend_posts(user_id):
         return posts
         
     except Exception as e:
-        st.error(f"Error fetching posts from BigQuery: {str(e)}")
+        st.subheader(f"can't retrive users posts or cannot display user posts.")
+        st.write(f"This is likely due to: {str(e)}")
         # Return empty list as fallback
         return []
 
