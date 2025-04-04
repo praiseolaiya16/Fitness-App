@@ -103,33 +103,115 @@ def get_user_sensor_data(user_id, workout_id):
     return sensor_data
    
     
-def get_user_workouts(user_id):
-    """Returns a list of user's workouts.
-
-    This function currently returns random data. You will re-write it in Unit 3.
+def get_user_workouts(user_id: str) -> list:
     """
-    workouts = []
-    for index in range(random.randint(1, 4)):
-        random_lat_lng_1 = (
-            1 + random.randint(0, 100) / 100,
-            4 + random.randint(0, 100) / 100,
-        )
-        random_lat_lng_2 = (
-            1 + random.randint(0, 100) / 100,
-            4 + random.randint(0, 100) / 100,
-        )
-        workouts.append({
-            'workout_id': f'workout{index}',
-            'start_timestamp': '2024-01-01 00:00:00',
-            'end_timestamp': '2024-01-01 00:30:00',
-            'start_lat_lng': random_lat_lng_1,
-            'end_lat_lng': random_lat_lng_2,
-            'distance': random.randint(0, 200) / 10.0,
-            'steps': random.randint(0, 20000),
-            'calories_burned': random.randint(0, 100),
-        })
-    return workouts
+    Retrieves a list of workouts for the given user from BigQuery,
+    along with the corresponding user information and any posts
+    associated with that user.
 
+    Each workout is represented as a dictionary with the following keys:
+      - workout_id
+      - start_timestamp
+      - end_timestamp
+      - start_lat_lng (a tuple: (lat, lng))
+      - end_lat_lng (a tuple: (lat, lng))
+      - distance
+      - steps
+      - calories_burned
+      - user_info (a dictionary with keys: UserId, Name, Username, ImageUrl)
+      - posts (a list of dictionaries; each dictionary has keys: PostId, Timestamp, Content, ImageUrl)
+
+    Args:
+        user_id (str): The ID of the user whose workouts are being fetched.
+
+    Returns:
+        list: A list of dictionaries, each representing an enriched workout.
+    """
+    client = bigquery.Client(project="osodu1techx25")  
+
+    query = """
+        SELECT
+          w.WorkoutId AS workout_id,
+          w.StartTimestamp AS start_timestamp,
+          w.EndTimestamp AS end_timestamp,
+          w.StartLocationLat AS start_lat,
+          w.StartLocationLong AS start_long,
+          w.EndLocationLat AS end_lat,
+          w.EndLocationLong AS end_long,
+          w.TotalDistance AS distance,
+          w.TotalSteps AS steps,
+          w.CaloriesBurned AS calories_burned,
+          (
+            SELECT AS STRUCT
+              u.UserId,
+              u.Name,
+              u.Username,
+              u.ImageUrl
+            FROM `section-a6-dream-team.ISE.Users` u
+            WHERE u.UserId = w.UserId
+          ) AS user_info,
+          (
+            SELECT ARRAY_AGG(STRUCT(
+              p.PostId,
+              p.Timestamp,
+              p.Content,
+              p.ImageUrl
+            ))
+            FROM `section-a6-dream-team.ISE.Posts` p
+            WHERE p.AuthorId = w.UserId
+          ) AS posts
+        FROM `section-a6-dream-team.ISE.Workouts` w
+        WHERE w.UserId = @user_id
+        ORDER BY w.StartTimestamp DESC
+    """
+
+    job_config = QueryJobConfig(
+        query_parameters=[
+            ScalarQueryParameter("user_id", "STRING", user_id)
+        ]
+    )
+
+    query_job = client.query(query, job_config=job_config)
+    results = query_job.result()
+
+    workouts = []
+    for row in results:
+        # Format timestamps to strings if needed.
+        start_ts = row.start_timestamp.strftime("%Y-%m-%d %H:%M:%S") if hasattr(row.start_timestamp, "strftime") else str(row.start_timestamp)
+        end_ts = row.end_timestamp.strftime("%Y-%m-%d %H:%M:%S") if hasattr(row.end_timestamp, "strftime") else str(row.end_timestamp)
+
+        # Build the workout dictionary.
+        workout = {
+            "workout_id": row.workout_id,
+            "start_timestamp": start_ts,
+            "end_timestamp": end_ts,
+            "start_lat_lng": (row.start_lat, row.start_long),
+            "end_lat_lng": (row.end_lat, row.end_long),
+            "distance": row.distance,
+            "steps": row.steps,
+            "calories_burned": row.calories_burned,
+            "user_info": {
+                "UserId": row.user_info["UserId"],
+                "Name": row.user_info["Name"],
+                "Username": row.user_info["Username"],
+                "ImageUrl": row.user_info["ImageUrl"]
+            } if row.user_info is not None else None,
+            "posts": []
+        }
+
+        # Process the posts array.
+        if row.posts is not None:
+            for post in row.posts:
+                post_ts = post["Timestamp"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(post["Timestamp"], "strftime") else str(post["Timestamp"])
+                workout["posts"].append({
+                    "PostId": post["PostId"],
+                    "Timestamp": post_ts,
+                    "Content": post["Content"],
+                    "ImageUrl": post["ImageUrl"]
+                })
+        workouts.append(workout)
+
+    return workouts
 
 def get_user_profile(user_id):
     """Returns information about the given user.

@@ -6,7 +6,7 @@
 #############################################################################
 
 import unittest
-from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data
+from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data, get_user_workouts
 from unittest.mock import patch, MagicMock
 import datetime
 
@@ -183,6 +183,45 @@ class TestGetUserSensorData(unittest.TestCase):
 
         self.assertEqual(result, [])
         self.assertEqual(len(result), 0)
+class TestGetUserWorkouts(unittest.TestCase):
+    def test_get_user_workouts_returns_correct_data(self):
+        # Create a row with attributes matching your query
+        row_data = MagicMock()
+        row_data.workout_id = "workout1"
+        row_data.start_timestamp = "2024-07-29 07:00:00"
+        row_data.end_timestamp = "2024-07-29 08:00:00"
+        row_data.start_lat = 37.7749
+        row_data.start_long = -122.4194
+        row_data.end_lat = 37.8049
+        row_data.end_long = -122.4210
+        row_data.distance = 5.0
+        row_data.steps = 8000
+        row_data.calories_burned = 400
+
+        rows = [row_data]
+
+        # Simulate a query job that returns the row
+        query_job = MagicMock()
+        query_job.result.return_value = rows
+
+        with patch("data_fetcher.bigquery.Client") as mock_client_class:
+            mock_client = MagicMock()
+            mock_client.query.return_value = query_job
+            mock_client_class.return_value = mock_client
+
+            workouts = get_user_workouts("user1")
+
+            # Verify that the function returns the expected data.
+            self.assertEqual(len(workouts), 1)
+            self.assertEqual(workouts[0]["workout_id"], "workout1")
+            self.assertEqual(workouts[0]["start_timestamp"], "2024-07-29 07:00:00")
+            self.assertEqual(workouts[0]["end_timestamp"], "2024-07-29 08:00:00")
+            self.assertEqual(workouts[0]["start_lat_lng"], (37.7749, -122.4194))
+            self.assertEqual(workouts[0]["end_lat_lng"], (37.8049, -122.4210))
+            self.assertEqual(workouts[0]["distance"], 5.0)
+            self.assertEqual(workouts[0]["steps"], 8000)
+            self.assertEqual(workouts[0]["calories_burned"], 400)
+
 
 if __name__ == "__main__":
     unittest.main()
