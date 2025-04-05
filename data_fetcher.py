@@ -127,8 +127,9 @@ def get_user_workouts(user_id: str) -> list:
     Returns:
         list: A list of dictionaries, each representing an enriched workout.
     """
-    client = bigquery.Client(project="osodu1techx25")  
-
+    # initialize big query client 
+    client = bigquery.Client()
+    
     query = """
         SELECT
           w.WorkoutId AS workout_id,
