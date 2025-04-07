@@ -293,8 +293,11 @@ def get_user_profile(user_id):
 
 def get_user_posts(user_id):
     """
-    Returns a list of a user's posts from BigQuery.
+    Returns a list of the current user's posts from BigQuery.
     """
+    # Ensure we're always getting the current user's posts
+    user_id = "user1"  # Force to be user1
+    
     client = bigquery.Client(project='section-a6-dream-team')
 
     query = """
@@ -332,7 +335,6 @@ def get_user_posts(user_id):
 
     return posts
 
-
 def get_genai_advice(user_id):
     """Generates advice and motivation for the user based on their workout data.
     
@@ -369,16 +371,17 @@ def get_genai_advice(user_id):
             model = GenerativeModel("gemini-1.0-pro")
             
             # Personalized prompt using workout data
-            prompt = f"""Generate a 2 sentence, motivational fitness tip for {user_name}. 
+            prompt = f"""Generate a 3 sentence, motivational fitness tip for {user_name}. 
             Their recent workout stats:
             - Total steps: {total_steps}
             - Total distance: {total_distance} miles
             - Calories burned: {total_calories}
             
-            Their latest workout had {latest_workout.get('steps', 0)} steps and burned {latest_workout.get('calories_burned', 0)} calories.
-            
-            Keep it to 2-3 sentences. Make it encouraging, personalized, and reference their specific workout data.
-            Use their name in the advice, and make sure to mention one of their metrics in a positive light."""
+            Follow this structure:
+            1. First sentence: Mention {user_name} by their first name only and compliment a specific metric from their workout.
+            2. Second sentence: Provide one specific suggestion for improvement.
+            3. Third sentence: End with an encouraging note."
+            """
             
             # Generate the advice
             response = model.generate_content(prompt)

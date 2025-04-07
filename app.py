@@ -8,7 +8,7 @@ def display_user_profile(user_id):
     try:
         user_profile = get_user_profile(user_id)
         st.subheader("User Profile")
-        st.image(user_profile['profile_image'], width=100)
+        st.image(user_profile['profile_image'], width=500)
         st.write(f"**Full Name:** {user_profile['full_name']}")
         st.write(f"**Username:** {user_profile['username']}")
         st.write(f"**Date of Birth:** {user_profile['date_of_birth']}")
@@ -30,18 +30,16 @@ def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Go to", 
-        ["Community", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile"]  # Added User Profile
+        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile"]
     )
 
     user_id = "user1"
     user_profile = get_user_profile(user_id)
     workouts_list = get_user_workouts(user_id)
 
-    if page == "Community":
+    # Display appropriate page based on selection
+    if page == "Home":
         display_community_page(user_id, user_profile, workouts_list)
-
-        if st.button("View Profile"):
-            display_user_profile(user_id)
 
     elif page == "GenAI Advice":
         genai_advice = get_genai_advice(user_id)
@@ -53,12 +51,16 @@ def display_app_page():
         display_recent_workouts(workouts_list)
 
     elif page == "Posts":
+        # Get only user1's posts
         user_posts = get_user_posts(user_id)
-
+        
+        if not user_posts:
+            st.info("You haven't created any posts yet. Go to the Activity page to share your achievements!")
+        
         for post in user_posts:
-            post_user_id = post['user_id']
-            user_data = get_user_profile(post_user_id)
-            post_image = post.get('image', "https://via.placeholder.com/400x300")  # Placeholder if image doesn't exist
+            # Always use Alice's profile info for consistency
+            user_data = get_user_profile(user_id)
+            post_image = post.get('image', "https://via.placeholder.com/400x300")
             
             display_post(
                 username=user_data.get('full_name', 'Unknown User'),
@@ -75,4 +77,5 @@ def display_app_page():
         display_user_profile(user_id)
 
 if __name__ == '__main__':
+    # Uncomment this line to run the cleanup once
     display_app_page()

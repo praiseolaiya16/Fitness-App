@@ -63,7 +63,6 @@ def display_activity_summary(workouts_list):
 
     total_steps = sum(workout['steps'] for workout in workouts_list)
     total_distance = sum(workout['distance'] for workout in workouts_list)
-    total_time = len(workouts_list) * 0.5
     total_calories = sum(workout['calories_burned'] for workout in workouts_list)
 
     col1, col2 = st.columns([3, 1])  # Layout adjustment
@@ -73,7 +72,6 @@ def display_activity_summary(workouts_list):
 
         st.write(f"**Total steps:** {total_steps}")
         st.write(f"**Distance:** {total_distance:.2f} miles")
-        st.write(f"**Time:** {total_time:.1f} hrs")
         st.write(f"**Calories burned:** {total_calories} kcal")
 
         # Prepare data for Altair chart 
@@ -112,8 +110,8 @@ def display_activity_summary(workouts_list):
                     <span style="font-size: 12px;">Distance</span>
                 </div>
                 <div style="border: 1px solid #ccc; border-radius: 50%; width: 80px; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">   
-                    <strong style="font-size: 14px; line-height: 1.2;">{total_time:.1f} hrs</strong>
-                    <span style="font-size: 12px;">Time</span>
+                    <strong style="font-size: 14px; line-height: 1.2;">{total_calories}</strong>
+                    <span style="font-size: 12px;">Calories</span>
                 </div>
                 </div>
                 """,
@@ -208,46 +206,55 @@ def display_post(username, user_image, timestamp, content, post_image, post_id=N
 
         st.caption(time_ago)
 
-        # Initialize counters for interactions if they don't exist - make them unique per post
-        if f"like_count_{post_id}" not in st.session_state:
-            st.session_state[f"like_count_{post_id}"] = 0
-        if f"comment_count_{post_id}" not in st.session_state:
-            st.session_state[f"comment_count_{post_id}"] = 0
-        if f"share_count_{post_id}" not in st.session_state:
-            st.session_state[f"share_count_{post_id}"] = 0
-        if f"repost_count_{post_id}" not in st.session_state:
-            st.session_state[f"repost_count_{post_id}"] = 0
-        if f"save_count_{post_id}" not in st.session_state:
-            st.session_state[f"save_count_{post_id}"] = 0
+        # # Initialize counters for interactions if they don't exist - make them unique per post
+        # if f"like_count_{post_id}" not in st.session_state:
+        #     st.session_state[f"like_count_{post_id}"] = 0
+        # if f"comment_count_{post_id}" not in st.session_state:
+        #     st.session_state[f"comment_count_{post_id}"] = 0
+        # if f"share_count_{post_id}" not in st.session_state:
+        #     st.session_state[f"share_count_{post_id}"] = 0
+        # if f"repost_count_{post_id}" not in st.session_state:
+        #     st.session_state[f"repost_count_{post_id}"] = 0
+        # if f"save_count_{post_id}" not in st.session_state:
+        #     st.session_state[f"save_count_{post_id}"] = 0
 
-        # Create columns for interaction buttons
-        col_like, col_comment, col_share, col_repost, col_save = st.columns([0.8, 1, 0.8, 1.3, 0.7])
+        # # Create columns for interaction buttons
+        # col_like, col_comment, col_share, col_repost, col_save = st.columns([0.8, 1, 0.8, 1.3, 0.7])
 
-        # Interaction buttons update the corresponding counter - with unique keys
-        if col_like.button("❤️", key=f"like_button_{unique_key}"):
-            st.session_state[f"like_count_{post_id}"] += 1
-        if col_comment.button("💬", key=f"comment_button_{unique_key}"):
-            st.session_state[f"comment_count_{post_id}"] += 1
-        if col_share.button("↗️", key=f"share_button_{unique_key}"):
-            st.session_state[f"share_count_{post_id}"] += 1
-        if col_repost.button("🔄 Repost", key=f"repost_button_{unique_key}"):
-            st.session_state[f"repost_count_{post_id}"] += 1
-        if col_save.button("Save", key=f"save_button_{unique_key}"):
-            st.session_state[f"save_count_{post_id}"] += 1
+        # # Interaction buttons update the corresponding counter - with unique keys
+        # if col_like.button("❤️", key=f"like_button_{unique_key}"):
+        #     st.session_state[f"like_count_{post_id}"] += 1
+        # if col_comment.button("💬", key=f"comment_button_{unique_key}"):
+        #     st.session_state[f"comment_count_{post_id}"] += 1
+        # if col_share.button("↗️", key=f"share_button_{unique_key}"):
+        #     st.session_state[f"share_count_{post_id}"] += 1
+        # if col_repost.button("🔄 Repost", key=f"repost_button_{unique_key}"):
+        #     st.session_state[f"repost_count_{post_id}"] += 1
+        # if col_save.button("Save", key=f"save_button_{unique_key}"):
+        #     st.session_state[f"save_count_{post_id}"] += 1
 
-        # Display the current counts below the buttons
         col1, col2, col3, col4, col5 = st.columns([0.6, 1.0, 0.85, 1.1, 0.6])
-        # Distribute the counts across the columns
+
+        # Generate random numbers for each stat (make sure this is inside your post loop)
+        likes = random.randint(4, 400)
+        comments = random.randint(4, 150)
+        shares = random.randint(4, 500)
+        reposts = random.randint(4, 250)
+        saves = random.randint(4, 200)
+
+        # Display the randomized stats
         with col1:
-            st.markdown(f"**Likes:** {st.session_state[f'like_count_{post_id}']}")
+            st.markdown(f"**Likes:** {likes}")
         with col2:
-            st.markdown(f"**Comments:** {st.session_state[f'comment_count_{post_id}']}")
+            st.markdown(f"**Comments:** {comments}")
         with col3:
-            st.markdown(f"**Shares:** {st.session_state[f'share_count_{post_id}']}")
+            st.markdown(f"**Shares:** {shares}")
         with col4:
-            st.markdown(f"**Reposts:** {st.session_state[f'repost_count_{post_id}']}")
+            st.markdown(f"**Reposts:** {reposts}")
         with col5:
-            st.markdown(f"**Saves:** {st.session_state[f'save_count_{post_id}']}")
+            st.markdown(f"**Saves:** {saves}")
+
+        st.markdown("<div style='padding-bottom: 35px;'></div>", unsafe_allow_html=True)
 
 
 def display_recent_workouts(workouts_list):
@@ -287,11 +294,10 @@ def display_recent_workouts(workouts_list):
 
 def display_genai_advice(timestamp, content, image=None):
     """Display AI-generated advice with timestamp, content, and optional image."""
-    advice_dict = get_genai_advice(content)
 
     st.markdown("### 🌟 AI-Generated Advice")
     st.write(f"🕒 **Timestamp:** {timestamp}")
-    st.markdown(f"💬 **Advice:** {advice_dict['content']}")
+    st.markdown(f"💬 **Advice:** {content}")
 
-    if advice_dict.get("image"):
-        st.image(advice_dict["image"], use_container_width=True)
+    if image:  
+        st.image(image, use_container_width=True)
