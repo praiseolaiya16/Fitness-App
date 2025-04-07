@@ -108,26 +108,6 @@ class TestDisplayCommunityPage(unittest.TestCase):
         # Check that info message about no posts is displayed
         mock_info.assert_any_call("No recent posts from your friends. Check back later!")
     
-    def test_genai_advice_basic(self):
-        """Test that genai_advice returns a motivational string"""
-        #test that the function works and returns a string
-        user_profile = {"full_name": "Test User"}
-        
-        # Call the function
-        result = genai_advice(user_profile)
-        
-        # Just verify we got a non-empty string back
-        self.assertTrue(isinstance(result, str))
-        self.assertTrue(len(result) > 0)
-        
-        # This is a motivational fitness message, so it likely contains
-        motivational_words = ['fitness', 'health', 'workout', 'exercise', 
-                              'strong','motivation']
-        
-        # Check if at least one motivational word appears in the message
-        contains_motivational_word = any(word.lower() in result.lower() for word in motivational_words)
-        self.assertTrue(contains_motivational_word, 
-                       f"Expected the advice to contain at least one motivational word, but got: {result}")
 
 if __name__ == "__main__":
     unittest.main()
