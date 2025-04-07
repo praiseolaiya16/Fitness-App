@@ -2,7 +2,7 @@
 
 Paulina Sofia Nunez, Osita Odunze, Praise Olaiya, Nick Moreno, Victorya Devero
 
-Unit 2 deployed app link: https://dream-service-o7ptrfn4wa-uc.a.run.app/
+Unit 3 deployed app link: https://dream-service-o7ptrfn4wa-uc.a.run.app/
 
 ## How to run the streamlit app
 
