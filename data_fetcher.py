@@ -14,6 +14,8 @@ from vertexai import generative_models
 from vertexai.generative_models import GenerativeModel
 import vertexai
 import random
+import pandas as pd
+import os
 
 
 users = {
@@ -57,7 +59,7 @@ def get_user_sensor_data(user_id, workout_id):
         list: A list of sensor data from the workout. Each item in the lis is a dictionary with keys
         sensor_type, timestamp, data, units 
     """
-    client = bigquery.Client()
+    client = bigquery.Client(project='section-a6-dream-team')
 
     query="""
     SELECT
@@ -78,7 +80,6 @@ def get_user_sensor_data(user_id, workout_id):
         sd.Timestamp
     """
 
-    # config query params
     job_config = QueryJobConfig (
         query_parameters = [
             ScalarQueryParameter("userId", "STRING", user_id),
@@ -127,8 +128,7 @@ def get_user_workouts(user_id: str) -> list:
     Returns:
         list: A list of dictionaries, each representing an enriched workout.
     """
-    # initialize big query client 
-    client = bigquery.Client()
+    client = bigquery.Client(project='section-a6-dream-team')
     
     query = """
         SELECT
@@ -145,7 +145,7 @@ def get_user_workouts(user_id: str) -> list:
           (
             SELECT AS STRUCT
               u.UserId,
-              u.Name,
+              u.Name,   
               u.Username,
               u.ImageUrl
             FROM `section-a6-dream-team.ISE.Users` u
@@ -177,11 +177,9 @@ def get_user_workouts(user_id: str) -> list:
 
     workouts = []
     for row in results:
-        # Format timestamps to strings if needed.
         start_ts = row.start_timestamp.strftime("%Y-%m-%d %H:%M:%S") if hasattr(row.start_timestamp, "strftime") else str(row.start_timestamp)
         end_ts = row.end_timestamp.strftime("%Y-%m-%d %H:%M:%S") if hasattr(row.end_timestamp, "strftime") else str(row.end_timestamp)
 
-        # Build the workout dictionary.
         workout = {
             "workout_id": row.workout_id,
             "start_timestamp": start_ts,
@@ -199,8 +197,6 @@ def get_user_workouts(user_id: str) -> list:
             } if row.user_info is not None else None,
             "posts": []
         }
-
-        # Process the posts array.
         if row.posts is not None:
             for post in row.posts:
                 post_ts = post["Timestamp"].strftime("%Y-%m-%d %H:%M:%S") if hasattr(post["Timestamp"], "strftime") else str(post["Timestamp"])
@@ -215,39 +211,175 @@ def get_user_workouts(user_id: str) -> list:
     return workouts
 
 def get_user_profile(user_id):
-    """Returns information about the given user.
-
-    This function currently returns random data. You will re-write it in Unit 3.
     """
-    if user_id not in users:
-        raise ValueError(f'User {user_id} not found.')
-    return users[user_id]
-
+    Returns information about the given user from BigQuery.
+    
+    Args: 
+        user_id (str): The ID of the user to retrieve
+        
+    Returns:
+        dict: A dictionary with the keys full_name, username, date_of_birth, 
+              profile_image, and friends (containing a list of friend user_ids)
+    """
+    try:
+        client = bigquery.Client(project='section-a6-dream-team')
+        
+        user_query = """
+            SELECT 
+                UserId,
+                Name,
+                Username,
+                ImageUrl,
+                DateOfBirth
+            FROM 
+                `section-a6-dream-team.ISE.Users`
+            WHERE 
+                UserId = @user_id
+        """
+        
+        job_config = bigquery.QueryJobConfig(
+            query_parameters=[bigquery.ScalarQueryParameter("user_id", "STRING", user_id)]
+        )
+        
+        query_job = client.query(user_query, job_config=job_config)
+        results = query_job.result()
+        
+        user_data = None
+        for row in results:
+            user_data = {
+                "full_name": row.Name,
+                "username": row.Username,
+                "date_of_birth": row.DateOfBirth.strftime("%Y-%m-%d") if hasattr(row.DateOfBirth, "strftime") else str(row.DateOfBirth),
+                "profile_image": row.ImageUrl if row.ImageUrl else "https://via.placeholder.com/40",
+                "friends": []  
+            }
+            break
+        
+        if not user_data:
+            raise ValueError(f'User {user_id} not found.')
+        
+        friends_query = """
+            SELECT 
+                CASE
+                    WHEN UserId1 = @user_id THEN UserId2
+                    ELSE UserId1
+                END AS FriendId
+            FROM 
+                `section-a6-dream-team.ISE.Friends`
+            WHERE 
+                UserId1 = @user_id OR UserId2 = @user_id
+        """
+        
+        friends_job = client.query(friends_query, job_config=job_config)
+        friends_results = friends_job.result()
+        
+        for friend in friends_results:
+            user_data["friends"].append(friend.FriendId)
+        
+        return user_data
+        
+    except Exception as e:
+        print(f"Error retrieving user profile: {e}")
+        if 'users' in globals() and user_id in users:
+            return users[user_id]
+        else:
+            return {
+                "full_name": "Unknown User",
+                "username": "unknown",
+                "date_of_birth": "1990-01-01",
+                "profile_image": "https://via.placeholder.com/40",
+                "friends": []
+            }
 
 def get_user_posts(user_id):
-    """Returns a list of a user's posts.
-
-    This function currently returns random data. You will re-write it in Unit 3.
     """
-    content = random.choice([
-        'Had a great workout today!',
-        'The AI really motivated me to push myself further, I ran 10 miles!', 'Intense Workout today!', 'Grateful for another day in the gym!'
-    ])
-    image = random.choice([
-        'https://plus.unsplash.com/premium_photo-1661439604043-c069303164dd?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-        'https://media.istockphoto.com/id/1334658317/photo/adult-male-runner-in-park-at-autumn-sunrise.jpg?s=2048x2048&w=is&k=20&c=-aNpxGetAsO-zsBW5bD23aIQSf_H1lyaxVzpv3tGobw=',
-        'https://www.thebxngclub.com/wp-content/uploads/2023/05/3Y3A1828-960x640.jpg',
-        'https://img.freepik.com/free-photo/outside-shot-confident-afro-american-fitness-male-has-goal-achievement-challenge-reach-destination-without-break-works-actively-with-hands-dressed-sportswear-joggs-nice-nature-view_273609-29341.jpg?t=st=1741211396~exp=1741214996~hmac=15d6e30bb3fe202408578b64e3fab12be4bdbec5bda46ce5b5c0841b213e67a1&w=1060'
-        
-    ])
-    return [{
-        'user_id': user_id,
-        'post_id': 'post1',
-        'timestamp': '2024-01-01 00:00:00',
-        'content': content,
-        'image': image,
-    }]
+    Returns a list of a user's posts from BigQuery.
+    """
+    client = bigquery.Client(project='section-a6-dream-team')
 
+    query = """
+        SELECT PostId, AuthorId, Timestamp, Content, ImageUrl
+        FROM section-a6-dream-team.ISE.Posts
+        WHERE AuthorId = @user_id
+        ORDER BY Timestamp DESC
+        LIMIT 100
+    """
+
+    job_config = bigquery.QueryJobConfig(
+        query_parameters=[
+            bigquery.ScalarQueryParameter("user_id", "STRING", user_id)
+        ]
+    )
+
+    query_job = client.query(query, job_config=job_config)
+    results = query_job.result()
+
+    posts = []
+
+    for row in results:
+        post_user_id = row.AuthorId  
+        user_profile = get_user_profile(post_user_id) 
+        
+        posts.append({
+            'post_id': row.PostId,
+            'user_id': post_user_id,
+            'timestamp': row.Timestamp.strftime("%b %d, %Y %I:%M %p") if row.Timestamp else None,
+            'content': row.Content,
+            'image': row.ImageUrl,
+            'username': user_profile.get('full_name', 'Unknown User'),
+            'user_image': user_profile.get('profile_image', 'https://via.placeholder.com/40'),
+        })
+
+    return posts
+
+
+
+def insert_post(post_id, user_id, timestamp, content, image_url=None):
+    """
+    Insert a new post into BigQuery database
+    
+    Parameters:
+    -----------
+    post_id : str
+        Unique identifier for the post
+    user_id : str
+        ID of the user creating the post
+    timestamp : str
+        ISO format timestamp of when the post was created
+    content : str
+        Text content of the post
+    image_url : str, optional
+        URL to an image to include with the post
+    
+    Returns:
+    --------
+    bool
+        True if successful, False otherwise
+    """
+    try:
+        row = {
+            "PostId": post_id,
+            "AuthorId": user_id,
+            "Timestamp": timestamp,
+            "ImageUrl": image_url,
+            "Content": content
+        }
+        
+
+        rows_to_insert = [row]
+        table_ref = client.dataset("your-dataset").table("Posts")
+        errors = client.insert_rows_json(table_ref, rows_to_insert)
+        
+        if errors == []:
+            print(f"Successfully inserted post: {post_id}")
+            return True
+        else:
+            print(f"Errors occurred while inserting post: {errors}")
+            return False
+            
+    except Exception as e:
+        print(f"Error inserting post: {e}")
+        return False
 
 def get_genai_advice(user_id):
     """Generates advice and motivation for the user based on their workout data.

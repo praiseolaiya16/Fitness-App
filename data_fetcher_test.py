@@ -6,33 +6,86 @@
 #############################################################################
 
 import unittest
-from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data, get_user_workouts
+from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data, get_user_workouts, get_user_posts, insert_post
 from unittest.mock import patch, MagicMock
-import datetime
+from datetime import datetime
+import activity_page
+from activity_page import insert_post_into_posts_table
 
 
-class TestDataFetcher(unittest.TestCase):
-
-    def test_get_user_profile_valid_user(self):
-        """Test that get_user_profile returns correct data for a valid user_id."""
-        user_id = 'user1'
-        profile = get_user_profile(user_id)
-
-        self.assertIsInstance(profile, dict)
-        self.assertEqual(profile['full_name'], 'Remi')
-        self.assertEqual(profile['username'], 'remi_the_rems')
-        self.assertIn('date_of_birth', profile)
-        self.assertIn('profile_image', profile)
-        self.assertIsInstance(profile['friends'], list)
-
-    def test_get_user_profile_invalid_user(self):
-        """Test that get_user_profile raises ValueError for an invalid user_id."""
-        with self.assertRaises(ValueError):
-            get_user_profile('nonexistent_user')
 
 
-class TestGetGenAIAdvice(unittest.TestCase):
-    
+class TestGetUserProfile(unittest.TestCase):
+    @patch("data_fetcher.bigquery.Client")
+    def test_valid_user_with_friends(self, mock_bigquery_client):
+        """Test case when the user exists in BigQuery and has friends."""
+        
+        mock_client = MagicMock()
+        mock_bigquery_client.return_value = mock_client
+
+        # Mock user profile result
+        mock_user_row = MagicMock()
+        mock_user_row.Name = "Remi"  # Change from full_name to Name
+        mock_user_row.Username = "remi_the_rems"  # Change username to Username 
+        mock_user_row.DateOfBirth = datetime(1990, 1, 1)  # Change date_of_birth to DateOfBirth
+        mock_user_row.ImageUrl = "https://example.com/profile.jpg"  # Change profile_image to ImageUrl
+
+        mock_user_query_job = MagicMock()
+        mock_user_query_job.result.return_value = [mock_user_row]
+
+        # Mock friends query result
+        mock_friend1 = MagicMock()
+        mock_friend1.FriendId = "user2"
+        mock_friend2 = MagicMock()
+        mock_friend2.FriendId = "user3"
+        mock_friends_query_job = MagicMock()
+        mock_friends_query_job.result.return_value = [mock_friend1, mock_friend2]
+
+        # Ensure that the two queries happen in the expected order
+        mock_client.query.side_effect = [mock_user_query_job, mock_friends_query_job]
+
+        profile = get_user_profile("user1")
+
+        self.assertEqual(profile["full_name"], "Remi")
+        self.assertEqual(profile["username"], "remi_the_rems")
+        self.assertEqual(profile["date_of_birth"], "1990-01-01")
+        self.assertEqual(profile["profile_image"], "https://example.com/profile.jpg")
+        self.assertEqual(profile["friends"], ["user2", "user3"])
+
+    @patch("data_fetcher.bigquery.Client")
+    def test_valid_user_no_friends(self, mock_bigquery_client):
+        """Test case when the user exists in BigQuery but has no friends."""
+        
+        mock_client = MagicMock()
+        mock_bigquery_client.return_value = mock_client
+
+        # Mock user profile result
+        mock_user_row = MagicMock()
+        mock_user_row.Name = "Alice"
+        mock_user_row.Username = "alice_wonder"
+        mock_user_row.DateOfBirth = datetime.strptime("1985-05-15", "%Y-%m-%d")
+        mock_user_row.ImageUrl = "https://example.com/alice.jpg"
+
+        mock_user_query_job = MagicMock()
+        mock_user_query_job.result.return_value = [mock_user_row]
+
+        # Mock empty friends query result
+        mock_friends_query_job = MagicMock()
+        mock_friends_query_job.result.return_value = []
+
+        # Ensure that the two queries happen in the expected order
+        mock_client.query.side_effect = [mock_user_query_job, mock_friends_query_job]
+
+        profile = get_user_profile("alice_user")
+
+        self.assertEqual(profile["full_name"], "Alice")
+        self.assertEqual(profile["username"], "alice_wonder")
+        self.assertEqual(profile["date_of_birth"], "1985-05-15")
+        self.assertEqual(profile["profile_image"], "https://example.com/alice.jpg")
+        self.assertEqual(profile["friends"], [])
+
+        
+class TestGetGenAIAdvice(unittest.TestCase):    
     @patch('vertexai.init')
     @patch('vertexai.generative_models.GenerativeModel')
     @patch('random.random')
@@ -130,13 +183,13 @@ class TestGetUserSensorData(unittest.TestCase):
         # rows that simulate query results
         mock_row1 = MagicMock()
         mock_row1.sensor_type = "heart_rate"
-        mock_row1.timestamp = datetime.datetime(2024, 7, 29, 10, 30, 0)
+        mock_row1.timestamp = datetime(2024, 7, 29, 10, 30, 0)
         mock_row1.data = 75.5
         mock_row1.units = "bpm"
         
         mock_row2 = MagicMock()
         mock_row2.sensor_type = "temperature"
-        mock_row2.timestamp = datetime.datetime(2024, 7, 29, 10, 31, 0)
+        mock_row2.timestamp = datetime(2024, 7, 29, 10, 31, 0)
         mock_row2.data = 37.2
         mock_row2.units = "°C"
         
@@ -221,6 +274,83 @@ class TestGetUserWorkouts(unittest.TestCase):
             self.assertEqual(workouts[0]["distance"], 5.0)
             self.assertEqual(workouts[0]["steps"], 8000)
             self.assertEqual(workouts[0]["calories_burned"], 400)
+
+class TestGetUserPosts(unittest.TestCase):
+    @patch('data_fetcher.bigquery.Client')
+    def test_get_user_posts_returns_correct_data(self, mock_client_class):
+        row_data = MagicMock()
+        row_data.PostId = "post1"
+        row_data.AuthorId = "user1"
+        row_data.Timestamp = datetime(2025, 4, 5, 12, 0, 0)  
+        row_data.Content = "This is a test post"
+        row_data.ImageUrl = "https://example.com/test.jpg"
+
+        query_job = MagicMock()
+        query_job.result.return_value = [row_data]
+
+        mock_client = MagicMock()
+        mock_client.query.return_value = query_job
+        mock_client_class.return_value = mock_client
+        posts = get_user_posts("user1")
+        expected_timestamp = row_data.Timestamp.strftime('%b %d, %Y %I:%M %p')
+
+        self.assertEqual(len(posts), 1)
+        self.assertEqual(posts[0]['post_id'], "post1")
+        self.assertEqual(posts[0]['user_id'], "user1")
+        self.assertEqual(posts[0]['timestamp'], expected_timestamp)  # Check formatted timestamp
+        self.assertEqual(posts[0]['content'], "This is a test post")
+        self.assertEqual(posts[0]['image'], "https://example.com/test.jpg")
+
+    @patch('data_fetcher.bigquery.Client')
+    def test_get_user_posts_empty(self, mock_client_class):
+        """Test get_user_posts returns empty list when no posts exist"""
+        query_job = MagicMock()
+        query_job.result.return_value = []
+
+        mock_client = MagicMock()
+        mock_client.query.return_value = query_job
+        mock_client_class.return_value = mock_client
+
+        posts = get_user_posts("user_does_not_exist")
+
+        self.assertEqual(posts, [])
+
+
+class TestInsertPost(unittest.TestCase):
+    @patch('data_fetcher.bigquery.Client')
+    def test_insert_post_on_share_steps(self, mock_client_class):
+        # Create mock BigQuery client
+        mock_client = MagicMock()
+        mock_client_class.return_value = mock_client
+        
+        # Mock the insert_rows_json method to return empty list (no errors)
+        mock_client.insert_rows_json.return_value = []
+        
+        # Mock the data
+        user_id = "user1"
+        content = "Look at this, I walked 5200 steps today!"
+        
+        # Call the function
+        result = insert_post_into_posts_table(
+            author_id=user_id,
+            content=content
+        )
+        
+        # Verify the function called insert_rows_json with the right parameters
+        mock_client.insert_rows_json.assert_called_once()
+        
+        # The first argument should be the table ID
+        args, kwargs = mock_client.insert_rows_json.call_args
+        table_id, rows = args
+        
+        self.assertEqual(table_id, "section-a6-dream-team.ISE.Posts")
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["AuthorId"], user_id)
+        self.assertEqual(rows[0]["Content"], content)
+        self.assertIsNotNone(rows[0]["PostId"])  # Should have generated a UUID
+        self.assertIsNotNone(rows[0]["Timestamp"])  # Should have a timestamp
+
+
 
 
 if __name__ == "__main__":

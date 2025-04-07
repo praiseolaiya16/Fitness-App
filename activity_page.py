@@ -1,55 +1,74 @@
 import streamlit as st
-from modules import display_activity_summary, display_recent_workouts, display_post
-from data_fetcher import get_user_workouts, get_user_profile, insert_post
+import pandas as pd
+import altair as alt
+from data_fetcher import get_user_workouts, get_user_profile, get_user_sensor_data
+from datetime import datetime
+from modules import display_activity_summary
+import uuid
+from google.cloud import bigquery
 
-user_id = 'user1'
 
-def display_activity_page():
-    st.title("🚴 My Activity")
+def insert_post_into_posts_table(author_id, content, image_url=None):
+    client = bigquery.Client(project='section-a6-dream-team')  
+    table_id = "section-a6-dream-team.ISE.Posts"  
 
-    # Fetch user data and workouts
-    workouts = get_user_workouts(user_id)
-    profile = get_user_profile(user_id)
+    post_id = str(uuid.uuid4()) 
+    timestamp = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S') 
 
-    # Display the most recent 3 workouts
-    st.subheader("Recent Workouts")
-    display_recent_workouts(workouts[:3])
+    rows_to_insert = [{
+        "PostId": post_id,
+        "AuthorId": author_id,
+        "Timestamp": timestamp,
+        "ImageUrl": image_url if image_url else None,
+        "Content": content
+    }]
 
-    # Display activity summary
-    st.subheader("Activity Summary")
-    display_activity_summary(workouts)
+    errors = client.insert_rows_json(table_id, rows_to_insert)  
 
-    # Share a stat as a post
-    st.subheader("📣 Share a stat with your friends")
-    share_option = st.selectbox(
-        "Select a stat to share:",
-        options=["Steps", "Distance", "Calories Burned"]
-    )
+    if not errors:
+        st.success("Post shared successfully!")
+    else:
+        st.error(f"Error sharing post: {errors}")
 
-    if st.button("Share it!"):
-        last_workout = workouts[0] if workouts else None
-        if last_workout:
-            if share_option == "Steps":
-                value = last_workout['steps']
-                stat_text = f"Look at this, I walked {value} steps today!"
-            elif share_option == "Distance":
-                value = last_workout['distance']
-                stat_text = f"I covered {value} km in my workout today!"
-            else:
-                value = last_workout['calories_burned']
-                stat_text = f"I burned {value} calories today during my workout!"
 
-            # Insert the post (mocked backend function)
-            insert_post(
-                user_id=user_id,
-                timestamp=last_workout['end_timestamp'],
-                content=stat_text,
-                image=None  # Optional: Add image if desired
-            )
 
-            st.success("✅ Shared with the community!")
-        else:
-            st.warning("No workout data available to share.")
+def activity_page(user_id):
+    st.header("Activity Summary")
+    workouts_list = get_user_workouts(user_id)
+    display_activity_summary(workouts_list)  
+
+    recent_workouts = workouts_list[:3]
+    for workout in recent_workouts:
+
+        sensor_data = get_user_sensor_data(user_id, workout['workout_id'])
+
+        if sensor_data:
+            st.subheader(f"Sensor Data for {workout['workout_id']}")
+
+            sensor_df = pd.DataFrame(sensor_data)
+            sensor_df['timestamp'] = pd.to_datetime(sensor_df['timestamp']) 
+
+            sensor_df = sensor_df.tail(50)
+            scatter_plot = alt.Chart(sensor_df).mark_point().encode(
+                x='timestamp:T', 
+                y='data:Q',     
+                color='sensor_type:N',
+                tooltip=['timestamp:T', 'data:Q', 'sensor_type:N']  
+            ).properties(
+                width=800,  
+                height=500,  
+                title='Sensor Data Over Time'
+            ).interactive()  
+            st.altair_chart(scatter_plot, use_container_width=True) 
+
+
+    st.header("Share Your Achievement")
+    if st.button("Share Steps to Community"):
+        total_steps = sum(workout['steps'] for workout in workouts_list)  
+        content = f"Look at this! I walked {total_steps} steps today!" 
+        insert_post_into_posts_table(user_id, content)  
+
+
 
 if __name__ == '__main__':
-    display_activity_page()
+    activity_page(user_id)  
