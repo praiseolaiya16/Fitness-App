@@ -1,0 +1,203 @@
+diff --git a/data_fetcher.py b/data_fetcher.py
+index b7277b8..3b961e3 100644
+--- a/data_fetcher.py
++++ b/data_fetcher.py
+@@ -14,7 +14,7 @@ from vertexai import generative_models
+ from vertexai.generative_models import GenerativeModel
+ import vertexai
+ import random
+-
++import datetime
+ 
+ users = {
+     'user1': {
+@@ -47,6 +47,22 @@ users = {
+     },
+ }
+ 
++posts = []  # Simulated Posts table
++
++def insert_post(user_id, timestamp, content, image=None):
++    """
++    Simulates inserting a post into the Posts table.
++    """
++    post = {
++        'user_id': user_id,
++        'timestamp': timestamp,
++        'content': content,
++        'image': image,
++    }
++    posts.append(post)
++    return post
++
++
+ 
+ def get_user_sensor_data(user_id, workout_id):
+     """Returns a list of timestampped information for a given workout.
+@@ -215,13 +231,49 @@ def get_user_workouts(user_id: str) -> list:
+     return workouts
+ 
+ def get_user_profile(user_id):
+-    """Returns information about the given user.
++    """
++    Fetches user profile and friends in a single JOIN query.
+ 
+-    This function currently returns random data. You will re-write it in Unit 3.
++    Returns:
++        dict: Contains full_name, username, date_of_birth, profile_image, and friends list.
+     """
+-    if user_id not in users:
+-        raise ValueError(f'User {user_id} not found.')
+-    return users[user_id]
++    client = bigquery.Client()
++
++    query = """
++        SELECT 
++            u.Name AS full_name,
++            u.Username,
++            u.DateOfBirth AS date_of_birth,
++            u.ImageUrl AS profile_image,
++            f.FriendId
++        FROM `section-a6-dream-team.ISE.Users` u
++        LEFT JOIN `section-a6-dream-team.ISE.Friends` f
++        ON u.UserId = f.UserId
++        WHERE u.UserId = @user_id
++    """
++
++    config = QueryJobConfig(
++        query_parameters=[ScalarQueryParameter("user_id", "STRING", user_id)]
++    )
++
++    query_job = client.query(query, job_config=config)
++    rows = list(query_job.result())
++
++    if not rows:
++        raise ValueError(f"User {user_id} not found in database.")
++
++    row = rows[0]
++    profile = {
++        "full_name": row.full_name,
++        "username": row.Username,
++        "date_of_birth": row.date_of_birth.strftime("%Y-%m-%d"),
++        "profile_image": row.profile_image,
++        "friends": [r.FriendId for r in rows if r.FriendId]  # collect non-null FriendIds
++    }
++
++    return profile
++
++
+ 
+ 
+ def get_user_posts(user_id):
+@@ -335,3 +387,4 @@ def get_genai_advice(user_id):
+         "content": advice_content,
+         "image": random.choice(fitness_images) if include_image else None
+     }
++
+diff --git a/data_fetcher_test.py b/data_fetcher_test.py
+index 4ccd1c6..73a7c8c 100644
+--- a/data_fetcher_test.py
++++ b/data_fetcher_test.py
+@@ -10,25 +10,54 @@ from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_dat
+ from unittest.mock import patch, MagicMock
+ import datetime
+ 
++class TestGetUserProfile(unittest.TestCase):
+ 
+-class TestDataFetcher(unittest.TestCase):
++    @patch("data_fetcher.bigquery.Client")
++    def test_gls
++    et_user_profile_valid_user(self, mock_client_class):
++        from datetime import datetime
+ 
+-    def test_get_user_profile_valid_user(self):
+-        """Test that get_user_profile returns correct data for a valid user_id."""
+-        user_id = 'user1'
+-        profile = get_user_profile(user_id)
++        # Mock BigQuery client
++        mock_client = MagicMock()
++        mock_client_class.return_value = mock_client
+ 
+-        self.assertIsInstance(profile, dict)
+-        self.assertEqual(profile['full_name'], 'Remi')
+-        self.assertEqual(profile['username'], 'remi_the_rems')
+-        self.assertIn('date_of_birth', profile)
+-        self.assertIn('profile_image', profile)
+-        self.assertIsInstance(profile['friends'], list)
++        # Mock the profile result
++        mock_profile_row = MagicMock()
++        mock_profile_row.full_name = "Remi"
++        mock_profile_row.Username = "remi_the_rems"
++        mock_profile_row.date_of_birth = datetime.strptime("1990-01-01", "%Y-%m-%d")
++        mock_profile_row.profile_image = "https://example.com/profile.jpg"
+ 
+-    def test_get_user_profile_invalid_user(self):
+-        """Test that get_user_profile raises ValueError for an invalid user_id."""
+-        with self.assertRaises(ValueError):
+-            get_user_profile('nonexistent_user')
++        # Mock the two result() calls: [profile], [friends]
++        mock_client.query.side_effect = [MagicMock(), MagicMock()]
++        mock_client.query.side_effect[0].result.return_value = [mock_profile_row]
++        mock_client.query.side_effect[1].result.return_value = [
++            MagicMock(FriendId="user2"),
++            MagicMock(FriendId="user3")
++        ]
++
++        result = get_user_profile("user1")
++
++        self.assertEqual(result["full_name"], "Remi")
++        self.assertEqual(result["username"], "remi_the_rems")
++        self.assertEqual(result["date_of_birth"], "1990-01-01")
++        self.assertEqual(result["profile_image"], "https://example.com/profile.jpg")
++        self.assertEqual(result["friends"], ["user2", "user3"])`
++
++
++
++
++    @patch("data_fetcher.bigquery.Client")
++    def test_get_user_profile_invalid_user(self, mock_client_class):
++        # Setup mock client to return no user
++        mock_client = MagicMock()
++        mock_client_class.return_value = mock_client
++        mock_client.query.return_value.result.return_value = []
++
++        with self.assertRaises(ValueError) as context:
++            get_user_profile("nonexistent_user")
++
++        self.assertIn("User nonexistent_user not found", str(context.exception))
+ 
+ 
+ class TestGetGenAIAdvice(unittest.TestCase):
+@@ -183,6 +212,7 @@ class TestGetUserSensorData(unittest.TestCase):
+ 
+         self.assertEqual(result, [])
+         self.assertEqual(len(result), 0)
++
+ class TestGetUserWorkouts(unittest.TestCase):
+     def test_get_user_workouts_returns_correct_data(self):
+         # Create a row with attributes matching your query
+@@ -222,6 +252,24 @@ class TestGetUserWorkouts(unittest.TestCase):
+             self.assertEqual(workouts[0]["steps"], 8000)
+             self.assertEqual(workouts[0]["calories_burned"], 400)
+ 
++class TestInsertPost(unittest.TestCase):
++    def test_insert_post(self):
++        from data_fetcher import insert_post, posts
++
++        user_id = "user1"
++        timestamp = "2024-01-01 12:00:00"
++        content = "Test post!"
++        image = None
++
++        post = insert_post(user_id, timestamp, content, image)
++
++        self.assertIn(post, posts)
++        self.assertEqual(post['user_id'], user_id)
++        self.assertEqual(post['timestamp'], timestamp)
++        self.assertEqual(post['content'], content)
++        self.assertIsNone(post['image'])
++
++
+ 
+ if __name__ == "__main__":
+     unittest.main()

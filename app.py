@@ -30,7 +30,7 @@ def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Go to", 
-        ["Community", "GenAI Advice", "Recent Workouts", "Posts", "Activity Page", "User Profile"]  # Added User Profile
+        ["Community", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile"]  # Added User Profile
     )
 
     user_id = "user1"
@@ -68,7 +68,7 @@ def display_app_page():
                 post_image=post_image
             )
 
-    elif page == "Activity Page":
+    elif page == "Activity":
         activity_page(user_id)
 
     elif page == "User Profile":
