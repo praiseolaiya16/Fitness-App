@@ -23,39 +23,57 @@ class TestDisplayPost(unittest.TestCase):
             content="test content",
             post_image="test_image.jpg"
         )
-        self.assertEqual(mock_session_state["content"], "test content")
-        self.assertEqual(mock_session_state["post_image"], "test_image.jpg")
-        self.assertEqual(mock_session_state["like_count"], 0)
+        self.assertEqual(mock_session_state["content_User1_2023-01-01_12-00-00"], "test content")
+        self.assertEqual(mock_session_state["post_image_User1_2023-01-01_12-00-00"], "test_image.jpg")
+        self.assertEqual(mock_session_state["like_count_User1_2023-01-01_12-00-00"], 0)
 
     @patch('streamlit.columns')
     @patch('streamlit.container')
     @patch('streamlit.session_state', new_callable=dict)
-    def test_display_buttons_increment_like(self, mock_session_state, mock_container, mock_columns):
+    @patch('random.random')
+    @patch('hashlib.md5')
+    def test_display_buttons_increment_like(self, mock_md5, mock_random, mock_session_state, mock_container, mock_columns):
+    # Mock random to return a fixed value
+        mock_random.return_value = 0.123456
+    
+        # Mock md5 to return a fixed hash
+        mock_md5_instance = MagicMock()
+        mock_md5_instance.hexdigest.return_value = "abcdef1234567890"
+        mock_md5.return_value = mock_md5_instance
+        
+        # Format the post_id like in the real function
+        timestamp = "2023-01-01 12:00:00"
+        username = "User1"
+        post_id = f"{username}_{timestamp}".replace(" ", "_").replace(":", "-")
+        
+        # Update the mock with the correct post_id
         mock_session_state.update({
-            "content": "test content",
-            "post_image": "test_image.jpg",
-            "like_count": 0,
-            "comment_count": 0,
-            "share_count": 0,
-            "repost_count": 0,
-            "save_count": 0
+            f"content_{post_id}": "test content",
+            f"post_image_{post_id}": "test_image.jpg",
+            f"like_count_{post_id}": 0,
+            f"comment_count_{post_id}": 0,
+            f"share_count_{post_id}": 0,
+            f"repost_count_{post_id}": 0,
+            f"save_count_{post_id}": 0
         })
-
+        
+        # Rest of your setup
         mock_container_holder = MagicMock()
         mock_container.return_value.__enter__.return_value = mock_container_holder
-
+        
         col_like = MagicMock()
-        col_like.button.return_value = True
+        col_like.button.return_value = True  # Simulate clicking like button
         other_cols = [MagicMock() for _ in range(4)]
         for col in other_cols:
             col.button.return_value = False
-
+        
+        # Need to ensure we have the correct set of columns for each call
         mock_columns.side_effect = [
-            [MagicMock(), MagicMock(), MagicMock()],
-            [col_like] + other_cols,
-            [MagicMock()] * 5
+            [MagicMock(), MagicMock(), MagicMock()],  # First call for user info columns
+            [col_like] + other_cols,                  # Second call for action buttons
+            [MagicMock()] * 5                         # Third call for display counts
         ]
-
+        
         display_post(
             username="User1",
             user_image="placeholder.jpg",
@@ -63,9 +81,9 @@ class TestDisplayPost(unittest.TestCase):
             content="test content",
             post_image="test_image.jpg"
         )
-
-        self.assertEqual(mock_session_state["like_count"], 1)
-        self.assertEqual(mock_session_state["comment_count"], 0)
+        # Check if the like count was incremented
+        self.assertEqual(mock_session_state[f"like_count_{post_id}"], 1)
+        self.assertEqual(mock_session_state[f"comment_count_{post_id}"], 0)
 
 class TestDisplayActivitySummary(unittest.TestCase):
     """Tests the display_activity_summary function."""
