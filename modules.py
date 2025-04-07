@@ -206,6 +206,10 @@ def display_post(username, user_image, timestamp, content, post_image, post_id=N
 
         st.caption(time_ago)
 
+        """
+        Do not need the following counters anymore since the "Posts" tab is only for the User's posts, 
+        and not a place where others view them and can interact with them.
+        """
         # # Initialize counters for interactions if they don't exist - make them unique per post
         # if f"like_count_{post_id}" not in st.session_state:
         #     st.session_state[f"like_count_{post_id}"] = 0
