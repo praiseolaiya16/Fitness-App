@@ -6,7 +6,7 @@
 #############################################################################
 
 import unittest
-from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data, get_user_workouts, get_user_posts, insert_post
+from data_fetcher import get_user_profile, get_genai_advice, get_user_sensor_data, get_user_workouts, get_user_posts
 from unittest.mock import patch, MagicMock
 from datetime import datetime
 import activity_page

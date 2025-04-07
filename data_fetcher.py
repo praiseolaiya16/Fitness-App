@@ -333,54 +333,6 @@ def get_user_posts(user_id):
     return posts
 
 
-
-def insert_post(post_id, user_id, timestamp, content, image_url=None):
-    """
-    Insert a new post into BigQuery database
-    
-    Parameters:
-    -----------
-    post_id : str
-        Unique identifier for the post
-    user_id : str
-        ID of the user creating the post
-    timestamp : str
-        ISO format timestamp of when the post was created
-    content : str
-        Text content of the post
-    image_url : str, optional
-        URL to an image to include with the post
-    
-    Returns:
-    --------
-    bool
-        True if successful, False otherwise
-    """
-    try:
-        row = {
-            "PostId": post_id,
-            "AuthorId": user_id,
-            "Timestamp": timestamp,
-            "ImageUrl": image_url,
-            "Content": content
-        }
-        
-
-        rows_to_insert = [row]
-        table_ref = client.dataset("your-dataset").table("Posts")
-        errors = client.insert_rows_json(table_ref, rows_to_insert)
-        
-        if errors == []:
-            print(f"Successfully inserted post: {post_id}")
-            return True
-        else:
-            print(f"Errors occurred while inserting post: {errors}")
-            return False
-            
-    except Exception as e:
-        print(f"Error inserting post: {e}")
-        return False
-
 def get_genai_advice(user_id):
     """Generates advice and motivation for the user based on their workout data.
     
