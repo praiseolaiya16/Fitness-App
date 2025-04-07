@@ -12,9 +12,6 @@ from datetime import datetime
 import activity_page
 from activity_page import insert_post_into_posts_table
 
-
-
-
 class TestGetUserProfile(unittest.TestCase):
     @patch("data_fetcher.bigquery.Client")
     def test_valid_user_with_friends(self, mock_bigquery_client):
@@ -172,7 +169,6 @@ class TestGetGenAIAdvice(unittest.TestCase):
             self.assertTrue("advice_id" in result)
             self.assertTrue("timestamp" in result)
 
-
 class TestGetUserSensorData(unittest.TestCase):
     @patch('data_fetcher.bigquery.Client')
     def test_check_bigquery_processes_data(self, mock_client):
@@ -236,6 +232,7 @@ class TestGetUserSensorData(unittest.TestCase):
 
         self.assertEqual(result, [])
         self.assertEqual(len(result), 0)
+
 class TestGetUserWorkouts(unittest.TestCase):
     def test_get_user_workouts_returns_correct_data(self):
         # Create a row with attributes matching your query
@@ -350,7 +347,49 @@ class TestInsertPost(unittest.TestCase):
         self.assertIsNotNone(rows[0]["PostId"])  # Should have generated a UUID
         self.assertIsNotNone(rows[0]["Timestamp"])  # Should have a timestamp
 
+class TestActivityPage(unittest.TestCase):
+    @patch('activity_page.get_user_workouts')
+    @patch('activity_page.display_activity_summary')
+    @patch('activity_page.get_user_sensor_data') 
+    def test_activity_page_with_user(self, mock_get_sensor_data, mock_display, mock_get_workouts):
+        # Mock workout data with the required 'workout_id' field
+        mock_workouts = [
+            {
+                'workout_id': 'workout123',
+                'steps': 5000,
+                'distance': 3.2,
+                'calories_burned': 250,
+                'start_timestamp': '2024-03-07 08:00:00',
+                'end_timestamp': '2024-03-07 08:30:00',
+                'start_lat_lng': (36.1627, -86.7816),
+                'end_lat_lng': (36.1650, -86.7840)
+            }
+        ]
+        mock_get_workouts.return_value = mock_workouts
+        
+        # Mock sensor data return value (empty is fine for the test)
+        mock_get_sensor_data.return_value = None
+        
+        # Test with user
+        activity_page.activity_page("user1")
+        
+        # Verify the expected function calls
+        mock_get_workouts.assert_called_once_with("user1")
+        mock_display.assert_called_once_with(mock_workouts)
+            
+    @patch('activity_page.get_user_workouts')
+    @patch('activity_page.display_activity_summary')
+    @patch('streamlit.warning')
+    def test_activity_page_no_user(self, mock_warning, mock_display, mock_get_workouts):
+        # testing no user
+        activity_page.activity_page()
 
+       # warning shown 
+        mock_warning.assert_called_once()
+        
+        # other functions aren't being called
+        mock_get_workouts.assert_not_called()
+        mock_display.assert_not_called()
 
 
 if __name__ == "__main__":

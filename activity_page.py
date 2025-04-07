@@ -32,7 +32,11 @@ def insert_post_into_posts_table(author_id, content, image_url=None):
 
 
 
-def activity_page(user_id):
+def activity_page(user_id = None):
+    if user_id is None: 
+        st.warning("There is no user being selected. Please log or select a user.")
+        return 
+
     st.header("Activity Summary")
     workouts_list = get_user_workouts(user_id)
     display_activity_summary(workouts_list)  
@@ -71,4 +75,5 @@ def activity_page(user_id):
 
 
 if __name__ == '__main__':
-    activity_page(user_id)  
+    test_user_id = "user1"
+    activity_page(test_user_id)  

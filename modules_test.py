@@ -170,11 +170,6 @@ class TestDisplayGenAiAdvice(unittest.TestCase):
         # Ensure no image was rendered
         mock_image.assert_not_called()
 
-        
-
-
-
-
 class TestDisplayRecentWorkouts(unittest.TestCase):
     """Tests the display_recent_workouts function."""
 
