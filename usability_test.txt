@@ -1,0 +1,119 @@
+User Study Report: Water and Sleep Tracking Feature
+
+Participant Introduction
+Hello, my name is Praise Olaiya. My team and I are working on a fitness application, and we are currently adding a new feature that allows users to record their water consumption and sleep quality.
+In this user study, participants played the role of typical users who wanted to track their daily water intake and sleep patterns.
+Participants were instructed to speak aloud, explaining their thoughts, actions, and intentions as they interacted with the application.
+
+Tasks
+Task 1:
+Record drinking one glass of water.
+
+Task 2:
+Record another glass of water.
+
+Task 3:
+Record sleep: 7 hours of sleep with "Good" sleep quality.
+
+Task 4:
+View past water and sleep records.
+
+---
+
+Participant 1
+
+Notes
+- During Task 1 and Task 2, the participant could not find any button or method to add water consumption. They hesitated and searched the screen multiple times.
+- During Task 3, the participant could not find a way to record sleep data. They expected a clear “Add” or “Record” button.
+- Task 4 was completed successfully. The participant viewed past records and appreciated the display of averages.
+
+Feedback
+- Ease of Use:
+  Difficulty completing tasks due to lack of obvious ways to add water or sleep records.
+- Confusions:
+  - No visible or labeled button to add water intake.
+  - No clear method to record sleep.
+- Participant Quotes:
+  - "I don’t see any button to add my water intake."
+  - "There’s no way for me to add how many hours I slept."
+  - "I really like how it shows my averages and compares them!"
+- Suggestions for Improvement:
+  - Add a visible, labeled "Add Water" button.
+  - Add a similar button for sleep records.
+  - Make the process of adding new data more intuitive.
+
+Results
+--------------------------------------------------
+
+Issue 1: No way to add water intake
+- Hypothesized Reason:
+  Missing or unclear "Add" button for water tracking.
+- Chosen Remedy:
+  Add a prominent "Add Water" button on the water tracking screen.
+
+--------------------------------------------------
+
+Issue 2: No way to add sleep records
+- Hypothesized Reason:
+  Missing or unclear "Add" button for sleep tracking.
+- Chosen Remedy:
+  Add a clear "Add Sleep Record" button on the sleep tracking screen.
+
+--------------------------------------------------
+
+Issue 3: Initial confusion when attempting to record data
+- Hypothesized Reason:
+  Interface design does not guide the user toward recording new data.
+- Chosen Remedy:
+  Use icons (like a plus sign) and labels to guide the user visually.
+
+--------------------------------------------------
+
+Positive Observation: Liked viewing records and averages
+- Reason:
+  Clear comparison features already designed well.
+- Action:
+  Continue to maintain and enhance the stats comparison feature.
+
+--------------------------------------------------
+
+---
+
+Participant 2
+
+Notes
+- During Task 1, the participant initially tried tapping on text labels, assuming they were buttons.
+- During Task 2, they accidentally navigated away from the tracking page.
+- During Task 3, they expected an automatic prompt to enter sleep details but found none.
+- Task 4 was completed successfully.
+
+Feedback
+- Ease of Use:
+  Overall felt that tracking water and sleep should have been simpler and more guided.
+- Confusions:
+  - No clear action buttons made the experience confusing.
+- Participant Quotes:
+  - "There is not button that would let me add a glass and sleep."
+  - "It’s nice seeing how much water I drink compared to the average."
+- Suggestions for Improvement:
+  - Add Visible Action Buttons
+  - Group water and sleep entries separately for easier reading.
+
+Results
+--------------------------------------------------
+
+Issue: No way to record sleep and water
+- Hypothesized Reason:
+  Water and sleep records displayed together without clear separation.
+- Chosen Remedy:
+  Add clear buttons to record water and sleep.
+
+--------------------------------------------------
+
+Positive Observation: Liked comparing personal data to averages
+- Reason:
+  The average comparison was visually intuitive and motivating.
+- Action:
+  Keep enhancing personal stats vs average comparison features.
+
+--------------------------------------------------
