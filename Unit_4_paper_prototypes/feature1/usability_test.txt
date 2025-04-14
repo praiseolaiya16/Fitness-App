@@ -1,0 +1,42 @@
+usability_test.txt — Feature 1: Mood to Workout/Trail Recommendation
+
+Intro
+Hello, my name is Paulina, and my team is working on a fitness and wellness app that personalizes workout and trail recommendations based on your mood. In this usability test, you'll play the role of a user opening the app to explore a trail or workout suggestion that matches how you feel today. As you interact, please explain your thoughts out loud so I can better understand your experience.
+
+Tasks
+1. “You want to get a workout or trail suggestion based on how you're feeling. Go ahead and try that.”
+2. “You’re curious to see what trail it suggests based on your mood. Explore what comes up.”
+3. (Optional): “Try to confirm your selection and get started with the trail.”
+
+Notes
+Participant 1:
+- Took time to understand what the emojis represented. 
+- Hover effect helped but wasn’t immediate.
+- Was unsure if they had to press "Confirm" or just tap the emoji.
+- Liked the mood-based suggestion but didn’t realize difficulty changed the map color.
+
+Participant 2:
+- Understood the emojis faster after seeing the label (“Energetic”, “Frustrated”, etc.).
+- Was confused why they couldn’t tap the trail name — expected more details.
+- Asked, “What happens if I feel two moods?” → A bit of hesitation on picking just one.
+
+Feedback
+Participant 1:
+- “Once I realized I had to confirm, it made sense — maybe that button could pop more?”
+- “Loved the color-coded map! It was subtle but cool.”
+
+Participant 2:
+- “Maybe show a little preview of what the hike will be like before committing.”
+- “I thought clicking the emoji would instantly take me to the trail — maybe confirm later?”
+
+Results
+ISSUE/CHALLENGE                               | Hypothesized Reason                              | Chosen Remedy
+---------------------------------------------------------------------------------------------------------------
+Emoji meaning unclear at first glance         | No visible labels on hover                       | Add hover text and emoji labels under each icon
+Confusion about "Confirm" action              | Button is small or looks secondary               | Increase button visibility and give a short description
+Trail map doesn’t explain difficulty clearly  | Color change isn’t explained                     | Add “Easy Trail” or “Power Trail 💪” near the route
+
+Updates
+✅ Added emoji labels to hover/click  
+✅ Enlarged the confirm button  
+✅ Updated trail recommendation message: “Recommended Trail: Power Mode 💪”
