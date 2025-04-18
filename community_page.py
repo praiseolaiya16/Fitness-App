@@ -154,7 +154,7 @@ def get_friend_posts(user_id):
     """Fetch posts from friends only (excluding the current user) using BigQuery"""
     try:
         # Initialize BigQuery client
-        client = bigquery.Client()
+        client = bigquery.Client(project='section-a6-dream-team')
         
         # Get the current user's friends
         friends_query = f"""

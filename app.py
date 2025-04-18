@@ -1,8 +1,11 @@
 import streamlit as st
+import pandas as pd
 from modules import display_my_custom_component, display_post, display_genai_advice, display_activity_summary, display_recent_workouts
 from data_fetcher import get_user_posts, get_genai_advice, get_user_profile, get_user_sensor_data, get_user_workouts
 from community_page import *
-from activity_page import activity_page 
+from activity_page import activity_page
+from sleep_dashboard import display_sleep_dashboard
+
 
 def display_user_profile(user_id):
     try:
@@ -15,7 +18,7 @@ def display_user_profile(user_id):
 
         if user_profile['friends']:
             unique_friends = set(user_profile['friends'])
-            
+
             friends_profiles = [get_user_profile(friend) for friend in unique_friends]
             friends_names = [friend_profile['full_name'] for friend_profile in friends_profiles]
             st.write(f"**Friends List:** {', '.join(friends_names)}")
@@ -29,8 +32,8 @@ def display_user_profile(user_id):
 def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
-        "Go to", 
-        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile"]
+        "Go to",
+        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard"]
     )
 
     user_id = "user1"
@@ -53,15 +56,15 @@ def display_app_page():
     elif page == "Posts":
         # Get only user1's posts
         user_posts = get_user_posts(user_id)
-        
+
         if not user_posts:
             st.info("You haven't created any posts yet. Go to the Activity page to share your achievements!")
-        
+
         for post in user_posts:
             # Always use Alice's profile info for consistency
             user_data = get_user_profile(user_id)
             post_image = post.get('image', "https://via.placeholder.com/400x300")
-            
+
             display_post(
                 username=user_data.get('full_name', 'Unknown User'),
                 user_image=user_data.get('profile_image', 'https://via.placeholder.com/40'),
@@ -75,6 +78,15 @@ def display_app_page():
 
     elif page == "User Profile":
         display_user_profile(user_id)
+
+    elif page == "Sleep Dashboard":
+        sleep_data = pd.DataFrame({
+            "date": pd.date_range(start="2025-04-01", periods=10),
+            "hours": [6.5, 7, 8, 5, 7.5, 6, 7, 8, 7.2, 6.8],
+            "quality": ["Good", "Fair", "Good", "Poor", "Good", "Fair", "Good", "Good", "Fair", "Good"]
+        })
+        display_sleep_dashboard(sleep_data)
+
 
 if __name__ == '__main__':
     # Uncomment this line to run the cleanup once
