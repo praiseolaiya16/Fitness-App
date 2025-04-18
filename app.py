@@ -40,7 +40,6 @@ def display_app_page():
     user_profile = get_user_profile(user_id)
     workouts_list = get_user_workouts(user_id)
 
-    # Display appropriate page based on selection
     if page == "Home":
         display_community_page(user_id, user_profile, workouts_list)
 
@@ -54,14 +53,12 @@ def display_app_page():
         display_recent_workouts(workouts_list)
 
     elif page == "Posts":
-        # Get only user1's posts
         user_posts = get_user_posts(user_id)
 
         if not user_posts:
             st.info("You haven't created any posts yet. Go to the Activity page to share your achievements!")
 
         for post in user_posts:
-            # Always use Alice's profile info for consistency
             user_data = get_user_profile(user_id)
             post_image = post.get('image', "https://via.placeholder.com/400x300")
 
