@@ -5,7 +5,7 @@ import os
 import sys
 import json
 
-# Add parent directory to path to import the module
+
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from map_feature.map_service import GoogleMapsService
@@ -13,11 +13,11 @@ from map_feature.map_service import GoogleMapsService
 class TestGoogleMapsService(unittest.TestCase):
     def setUp(self):
         """Set up test fixtures before each test."""
-        # Use a dummy API key for testing
+        # dummy api 
         self.test_api_key = "test_api_key"
         self.map_service = GoogleMapsService(api_key=self.test_api_key)
         
-        # Sample test data
+        
         self.sample_origin = (37.7749, -122.4194)  # San Francisco
         self.sample_destination = (34.0522, -118.2437)  # Los Angeles
         self.sample_waypoints = [(36.7783, -119.4179)]  # Fresno
@@ -30,14 +30,14 @@ class TestGoogleMapsService(unittest.TestCase):
     @patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": "env_key"})
     def test_init_with_env_var(self):
         """Test that the service initializes with the API key from environment variables."""
-        # Fix the initialization to use the correct environment variable
+        
         with patch('map_feature.map_service.os.environ.get', return_value="env_key"):
             service = GoogleMapsService()
             self.assertEqual(service.api_key, "env_key")
     
     def test_init_no_api_key(self):
         """Test that initialization fails when no API key is provided."""
-        # Mock os.environ.get to return None
+        
         with patch('map_feature.map_service.os.environ.get', return_value=None):
             with self.assertRaises(ValueError):
                 GoogleMapsService()
@@ -45,7 +45,7 @@ class TestGoogleMapsService(unittest.TestCase):
     @patch('requests.get')
     def test_get_trail_path(self, mock_get):
         """Test get_trail_path method."""
-        # Set up mock response
+        
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -54,7 +54,7 @@ class TestGoogleMapsService(unittest.TestCase):
         }
         mock_get.return_value = mock_response
         
-        # Call the method
+        
         result = self.map_service.get_trail_path(
             self.sample_origin, 
             self.sample_destination,
@@ -62,11 +62,11 @@ class TestGoogleMapsService(unittest.TestCase):
             "walking"
         )
         
-        # Assertions
+        
         self.assertEqual(result["status"], "OK")
         mock_get.assert_called_once()
         
-        # Check the URL and parameters
+        
         args, kwargs = mock_get.call_args
         self.assertEqual(args[0], "https://maps.googleapis.com/maps/api/directions/json")
         
@@ -80,22 +80,21 @@ class TestGoogleMapsService(unittest.TestCase):
     @patch('requests.get')
     def test_get_trail_path_error(self, mock_get):
         """Test get_trail_path handles API errors correctly."""
-        # Set up mock response for error case
+        # mock for err.
         mock_response = MagicMock()
         mock_response.status_code = 400
         mock_get.return_value = mock_response
         
-        # Call the method
+        
         result = self.map_service.get_trail_path(self.sample_origin, self.sample_destination)
         
-        # Assert error handling
+    
         self.assertIn("error", result)
         self.assertEqual(result["error"], "API request failed with status code 400")
     
     @patch('requests.get')
     def test_get_elevation_data(self, mock_get):
         """Test get_elevation_data method."""
-        # Set up mock response
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -107,15 +106,15 @@ class TestGoogleMapsService(unittest.TestCase):
         }
         mock_get.return_value = mock_response
         
-        # Call the method
+        
         result = self.map_service.get_elevation_data([self.sample_origin, self.sample_destination])
         
-        # Assertions
+        
         self.assertEqual(result["status"], "OK")
         self.assertEqual(len(result["results"]), 2)
         mock_get.assert_called_once()
         
-        # Check parameters
+        
         args, kwargs = mock_get.call_args
         self.assertEqual(args[0], "https://maps.googleapis.com/maps/api/elevation/json")
         self.assertEqual(kwargs['params']["key"], self.test_api_key)
@@ -124,7 +123,7 @@ class TestGoogleMapsService(unittest.TestCase):
     @patch('requests.get')
     def test_get_elevation_data_error_status(self, mock_get):
         """Test get_elevation_data handles API error status correctly."""
-        # Set up mock response with error status
+       
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
@@ -133,25 +132,25 @@ class TestGoogleMapsService(unittest.TestCase):
         }
         mock_get.return_value = mock_response
         
-        # Call the method
+        
         result = self.map_service.get_elevation_data([self.sample_origin, self.sample_destination])
         
-        # Assert error handling
+        
         self.assertIn("error", result)
         self.assertEqual(result["error"], "Elevation API returned error: REQUEST_DENIED")
     
     def test_get_elevation_data_insufficient_points(self):
         """Test get_elevation_data handles insufficient points correctly."""
-        # Call with only one point
+       
         result = self.map_service.get_elevation_data([self.sample_origin])
         
-        # Assert error handling
+        
         self.assertIn("error", result)
         self.assertEqual(result["error"], "At least two points are required for elevation data")
     
     def test_get_static_map(self):
         """Test get_static_map method."""
-        # Call the method with various parameters
+        
         url = self.map_service.get_static_map(
             center=self.sample_origin,
             zoom=12,
@@ -163,7 +162,7 @@ class TestGoogleMapsService(unittest.TestCase):
             ]
         )
         
-        # Assert URL structure
+        
         self.assertTrue(url.startswith("https://maps.googleapis.com/maps/api/staticmap?"))
         self.assertIn(f"key={self.test_api_key}", url)
         self.assertIn("size=800x600", url)
@@ -176,13 +175,13 @@ class TestGoogleMapsService(unittest.TestCase):
         """Test get_static_map with minimal parameters."""
         url = self.map_service.get_static_map(size=(400, 300))
         
-        # Assert minimal URL structure
+        
         self.assertTrue(url.startswith("https://maps.googleapis.com/maps/api/staticmap?"))
         self.assertIn(f"key={self.test_api_key}", url)
         self.assertIn("size=400x300", url)
         self.assertIn("maptype=terrain", url)
         
-        # These should not be in the URL
+        
         self.assertNotIn("center=", url)
         self.assertNotIn("path=", url)
         self.assertNotIn("markers=", url)
