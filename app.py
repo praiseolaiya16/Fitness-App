@@ -89,5 +89,4 @@ def display_app_page():
 
 
 if __name__ == '__main__':
-    # Uncomment this line to run the cleanup once
     display_app_page()
