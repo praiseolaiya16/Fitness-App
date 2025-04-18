@@ -1,0 +1,1 @@
+# will add trail details here after populating bigQuery DB
