@@ -118,55 +118,47 @@ class TestTrailService(unittest.TestCase):
         
         self.assertIsNone(trail)
     
-    def test_coordinate_parsing_empty(self):
-        """Test coordinate parsing with empty coordinates."""
-        empty_row = MagicMock()
-        empty_row.coordinates = '[]'
+    def test_parse_coordinates_empty(self):
+        """Test _parse_coordinates method with empty coordinates."""
+        # empty brackets
+        empty_coords = '[]'
+        result = self.trail_service._parse_coordinates(empty_coords)
+        self.assertEqual(result, [])
         
-        coords_str = empty_row.coordinates.strip('[]')
-        if not coords_str:
-            coordinates = []
-        else:
-            coords_list = [float(x.strip()) for x in coords_str.split(',')]
-            coordinates = []
-            for i in range(0, len(coords_list), 2):
-                if i + 1 < len(coords_list):
-                    coordinates.append((coords_list[i], coords_list[i+1]))
+        # None
+        result = self.trail_service._parse_coordinates(None)
+        self.assertEqual(result, [])
         
-        self.assertEqual(coordinates, [])
+        # empty string
+        result = self.trail_service._parse_coordinates('')
+        self.assertEqual(result, [])
     
-    def test_coordinate_parsing_single_pair(self):
-        """Test coordinate parsing with a single coordinate pair."""
-        single_row = MagicMock()
-        single_row.coordinates = '[34.0555, -118.2435]'
-        
-        coords_str = single_row.coordinates.strip('[]')
-        coords_list = [float(x.strip()) for x in coords_str.split(',')]
-        
-        coordinates = []
-        for i in range(0, len(coords_list), 2):
-            if i + 1 < len(coords_list):
-                coordinates.append((coords_list[i], coords_list[i+1]))
-        
-        self.assertEqual(coordinates, [(34.0555, -118.2435)])
+    def test_parse_coordinates_single_pair(self):
+        """Test _parse_coordinates method with a single coordinate pair."""
+        single_coords = '[34.0555, -118.2435]'
+        result = self.trail_service._parse_coordinates(single_coords)
+        self.assertEqual(result, [(34.0555, -118.2435)])
     
-    def test_coordinate_parsing_multiple_pairs(self):
-        """Test coordinate parsing with multiple coordinate pairs."""
-        multi_row = MagicMock()
-        multi_row.coordinates = '[34.0555, -118.2435, 34.0655, -118.2535, 34.0755, -118.2635]'
+    def test_parse_coordinates_multiple_pairs(self):
+        """Test _parse_coordinates method with multiple coordinate pairs."""
+        multi_coords = '[34.0555, -118.2435, 34.0655, -118.2535, 34.0755, -118.2635]'
+        result = self.trail_service._parse_coordinates(multi_coords)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0], (34.0555, -118.2435))
+        self.assertEqual(result[1], (34.0655, -118.2535))
+        self.assertEqual(result[2], (34.0755, -118.2635))
+    
+    def test_parse_coordinates_invalid(self):
+        """Test _parse_coordinates method with invalid coordinates."""
+        # non-numeric values
+        invalid_coords = '[abc, def]'
+        result = self.trail_service._parse_coordinates(invalid_coords)
+        self.assertEqual(result, [])
         
-        coords_str = multi_row.coordinates.strip('[]')
-        coords_list = [float(x.strip()) for x in coords_str.split(',')]
-        
-        coordinates = []
-        for i in range(0, len(coords_list), 2):
-            if i + 1 < len(coords_list):
-                coordinates.append((coords_list[i], coords_list[i+1]))
-        
-        self.assertEqual(len(coordinates), 3)
-        self.assertEqual(coordinates[0], (34.0555, -118.2435))
-        self.assertEqual(coordinates[1], (34.0655, -118.2535))
-        self.assertEqual(coordinates[2], (34.0755, -118.2635))
+        # odd number of coordinates
+        odd_coords = '[34.0555, -118.2435, 34.0655]'
+        result = self.trail_service._parse_coordinates(odd_coords)
+        self.assertEqual(result, [(34.0555, -118.2435)])  # Should only include complete pairs
 
 if __name__ == '__main__':
     unittest.main()
