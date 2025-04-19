@@ -162,7 +162,7 @@ class TestJourneyFeature(unittest.TestCase):
         )
         
         # check that session state was updated
-        self.mock_session_state.trail_index = 1  # Index for "Sunset Coastal Trail"
+        self.mock_session_state.trail_index = 1  # index for "Sunset Coastal Trail"
     
     @patch('map_feature.journey_feature.st')
     @patch('map_feature.journey_feature.bigquery.Client')
@@ -269,13 +269,13 @@ class TestJourneyFeature(unittest.TestCase):
         mock_st.sidebar.selectbox.return_value = "Southern California Trail"
         self.mock_session_state.trail_index = 0  # Explicitly set the trail index
         
-        # Track markdown calls that contain metric values
+        # track markdown calls that contain metric values
         metric_content = None
         original_markdown = mock_st.markdown
         
         def mock_markdown_func(content, unsafe_allow_html=False):
             nonlocal metric_content
-            # We're specifically looking for the HTML that contains the trail metrics
+            # looking for the HTML that contains the trail metrics
             if isinstance(content, str) and "<div class=\"metric-container\">" in content:
                 metric_content = content
             return original_markdown(content, unsafe_allow_html=unsafe_allow_html)
@@ -285,15 +285,15 @@ class TestJourneyFeature(unittest.TestCase):
         from map_feature.journey_feature import journey_feature
         journey_feature()
         
-        # Verify the metrics were properly calculated and displayed
+        # verify the metrics were properly calculated and displayed
         self.assertIsNotNone(metric_content, "Metric container HTML not found in markdown calls")
         
         if metric_content:
-            # Check for the trail's distance
+            # check trail's distance
             self.assertIn("3.3 km", metric_content, "Distance not displayed correctly")
-            # Check for the trail's elevation
+            # check for the trail's elevation
             self.assertIn("2 m", metric_content, "Elevation not displayed correctly")
-            # Check for calculated energy (3.3 * 65 = ~214)
+            # check for calculated energy (3.3 * 65 = ~214)
             self.assertIn("214 kcal", metric_content, "Estimated energy not calculated correctly")
             
 if __name__ == '__main__':
