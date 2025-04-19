@@ -7,7 +7,6 @@ import polyline
 
 class TrailService:
     def __init__(self, db_client=None):
-        """Initialize the Trail service with BigQuery client."""
         self.db_client = db_client or bigquery.Client()
     
     def get_trails(self, filters=None):
@@ -30,7 +29,6 @@ class TrailService:
         FROM `section-a6-dream-team.ISE.Trail`
         """
         
-        
         where_clauses = []
         if filters:
             if 'difficulty' in filters:
@@ -48,15 +46,8 @@ class TrailService:
         
         trails = []
         for row in results:
-            # parse coordinates string to get all waypoints
-            coords_str = row.coordinates.strip('[]')
-            coords_list = [float(x.strip()) for x in coords_str.split(',')]
-            
-            # format coordinates as (lat, lng) pairs
-            coordinates = []
-            for i in range(0, len(coords_list), 2):
-                if i + 1 < len(coords_list):
-                    coordinates.append((coords_list[i], coords_list[i+1]))
+            # coordinates string to get all waypoints
+            coords_list = self._parse_coordinates(row.coordinates)
             
             trail = {
                 'trail_id': row.trail_id,
@@ -69,7 +60,7 @@ class TrailService:
                 'start_longitude': float(row.start_longitude),
                 'end_latitude': float(row.end_latitude),
                 'end_longitude': float(row.end_longitude),
-                'coordinates': coordinates,
+                'coordinates': coords_list,
                 'creation_date': row.creation_date
             }
             trails.append(trail)
@@ -101,14 +92,7 @@ class TrailService:
         results = query_job.result()
         
         for row in results:
-        
-            coords_str = row.coordinates.strip('[]')
-            coords_list = [float(x.strip()) for x in coords_str.split(',')]
-            
-            coordinates = []
-            for i in range(0, len(coords_list), 2):
-                if i + 1 < len(coords_list):
-                    coordinates.append((coords_list[i], coords_list[i+1]))
+            coords_list = self._parse_coordinates(row.coordinates)
             
             return {
                 'trail_id': row.trail_id,
@@ -121,11 +105,40 @@ class TrailService:
                 'start_longitude': float(row.start_longitude),
                 'end_latitude': float(row.end_latitude),
                 'end_longitude': float(row.end_longitude),
-                'coordinates': coordinates,
+                'coordinates': coords_list,
                 'creation_date': row.creation_date
             }
         
         return None
+    
+    def _parse_coordinates(self, coordinates_str):
+        """
+        Parse coordinates string into a list of (lat, lng) tuples.
+        
+        Args:
+            coordinates_str: String representation of coordinates from BigQuery
+            
+        Returns:
+            List of (latitude, longitude) tuples
+        """
+        if not coordinates_str:
+            return []
+            
+        coords_str = coordinates_str.strip('[]')
+        
+        try:
+            coords_list = [float(x.strip()) for x in coords_str.split(',')]
+            
+            coordinates = []
+            for i in range(0, len(coords_list), 2):
+                if i + 1 < len(coords_list):
+                    coordinates.append((coords_list[i], coords_list[i+1]))
+            
+            return coordinates
+        except (ValueError, AttributeError) as e:
+            print(f"Error parsing coordinates: {e}")
+            return []
+
 
 class GoogleMapsService:
     def __init__(self, api_key: str = None):
@@ -184,17 +197,17 @@ class GoogleMapsService:
         """
         base_url = "https://maps.googleapis.com/maps/api/elevation/json"
         
-        if len(path_points) <= 1:
+        if not path_points or len(path_points) <= 1:
             return {"error": "At least two points are required for elevation data"}
         
-        # API accepts at most 512 locations per request ClaudeAI added this
-        max_points = 500  # setting slightly below limit for safety
+        # API accepts at most 512 locations per request
+        max_points = 500  # setting slightly below limit for safety added by ClaudeAI
         all_results = []
         
         for i in range(0, len(path_points), max_points):
             batch = path_points[i:i + max_points]
             
-            # format the locations as a pipe-separated string claudeAI also added this
+            # Format the locations as a pipe-separated string added by ClaudeAI
             locations = "|".join([f"{lat},{lng}" for lat, lng in batch])
             
             params = {
@@ -238,26 +251,27 @@ class GoogleMapsService:
         params = {
             "key": self.api_key,
             "size": f"{size[0]}x{size[1]}",
-            "scale": 2,  # retina display support - added by ClaudeAI
+            "scale": 2,  # retina display support
             "maptype": "terrain" 
         }
         
-        # center zoom
+        # center and zoom
         if center:
             params["center"] = f"{center[0]},{center[1]}"
-            params["zoom"] = zoom
+            if zoom is not None:
+                params["zoom"] = zoom
         
+
         if path_encoded:
             # Use encoded polyline for efficiency (better for long paths)
             params["path"] = f"color:0x0000ff|weight:3|enc:{path_encoded}"
         elif path_points and len(path_points) > 1:
-    
             path_str = "color:0x0000ff|weight:3"
             for lat, lng in path_points:
                 path_str += f"|{lat},{lng}"
             params["path"] = path_str
         
-        # markers if provided
+    
         if markers:
             marker_params = []
             for marker in markers:
@@ -274,7 +288,7 @@ class GoogleMapsService:
             if marker_params:
                 params["markers"] = "|".join(marker_params)
         
-        
+        # build URL
         url = base_url + "?" + "&".join([f"{k}={v}" for k, v in params.items()])
         return url
     
@@ -289,7 +303,7 @@ class GoogleMapsService:
         Returns:
             URL string for the static map image
         """
-        # get coordinates based on trail data
+        # coordinates based on trail data
         start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
         end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
         
@@ -307,26 +321,45 @@ class GoogleMapsService:
             }
         ]
         
+        # zoom based on trail length
+        try:
+            trail_length = float(trail_data['length_km'].replace(' km', '').strip())
+            zoom = 14  # default
+            if trail_length > 8:
+                zoom = 12
+            elif trail_length > 5:
+                zoom = 13
+        except (ValueError, AttributeError):
+            zoom = 13 
+        
         if include_route:
+            # intermediate points if available
+            waypoints = []
+            if 'coordinates' in trail_data and len(trail_data['coordinates']) > 2:
+                waypoints = trail_data['coordinates'][1:-1]
+                
             # Directions API to get the actual route
-            route_data = self.get_trail_path(start_point, end_point, mode="walking")
+            route_data = self.get_trail_path(
+                start_point, 
+                end_point, 
+                waypoints=waypoints if waypoints else None,
+                mode="walking"
+            )
             
             if "routes" in route_data and len(route_data["routes"]) > 0:
-                # get path from the first route
                 route = route_data["routes"][0]
                 
                 if "overview_polyline" in route and "points" in route["overview_polyline"]:
-                    # polyline from the API
                     encoded_path = route["overview_polyline"]["points"]
                     return self.get_static_map(
-                        center=None,  # Auto-center based on path 
-                        zoom=None,    # Auto-zoom based on path
+                        center=None,  
+                        zoom=None,    
                         size=(800, 600),
                         path_encoded=encoded_path,
                         markers=markers
                     )
                 
-                # Fall back to extracting individual points if necessary - added by Claude AI
+                # fall back to extracting individual points if necessary
                 path_points = []
                 if "legs" in route and len(route["legs"]) > 0:
                     for leg in route["legs"]:
@@ -342,17 +375,8 @@ class GoogleMapsService:
                                     path_points.append((lat, lng))
                 
                 if path_points:
-                    # calculate zoom and center
                     center_lat = (start_point[0] + end_point[0]) / 2
                     center_lng = (start_point[1] + end_point[1]) / 2
-                    
-                    # zoom based on trail
-                    trail_length = float(trail_data['length_km'].replace(' km', '').strip())
-                    zoom = 14  # default
-                    if trail_length > 8:
-                        zoom = 12
-                    elif trail_length > 5:
-                        zoom = 13
                     
                     return self.get_static_map(
                         center=(center_lat, center_lng),
@@ -362,24 +386,16 @@ class GoogleMapsService:
                         markers=markers
                     )
         
-        # If we can't get a route or don't want to, use a simple path between start and end
-        # use coordinates from the trail data if available
+        # if we can't get a route or don't want to, use coordinates from the trail data
         if 'coordinates' in trail_data and trail_data['coordinates']:
             path_points = trail_data['coordinates']
         else:
-            # simple line between start and end
+            # line between start and end
             path_points = [start_point, end_point]
         
+        # center calc
         center_lat = (start_point[0] + end_point[0]) / 2
         center_lng = (start_point[1] + end_point[1]) / 2
-        
-        # zoom based on trail length
-        trail_length = float(trail_data['length_km'].replace(' km', '').strip())
-        zoom = 14 
-        if trail_length > 8:
-            zoom = 12
-        elif trail_length > 5:
-            zoom = 13
         
         return self.get_static_map(
             center=(center_lat, center_lng),
@@ -399,33 +415,27 @@ class GoogleMapsService:
         Returns:
             Dictionary with elevation data and distances
         """
-        # coordinates from trail data if possible
         if 'coordinates' in trail_data and len(trail_data['coordinates']) > 1:
             path_points = trail_data['coordinates']
         else:
-            
             start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
             end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
             
-            # route from directions API
             route_data = self.get_trail_path(start_point, end_point, mode="walking")
             
             if "routes" in route_data and len(route_data["routes"]) > 0:
-        
                 route = route_data["routes"][0]
                 
                 if "overview_polyline" in route and "points" in route["overview_polyline"]:
-            
                     encoded_path = route["overview_polyline"]["points"]
                     decoded_path = polyline.decode(encoded_path)
 
-                    num_samples = 20
+                    num_samples = min(20, len(decoded_path))
                     path_points = []
-                    for i in range(min(num_samples, len(decoded_path))):
+                    for i in range(num_samples):
                         idx = (i * len(decoded_path)) // num_samples
                         path_points.append(decoded_path[idx])
                 else:
-                    # Fall back to extracting individual points -- added by ClaudeAI
                     path_points = []
                     if "legs" in route and len(route["legs"]) > 0:
                         for leg in route["legs"]:
@@ -440,7 +450,6 @@ class GoogleMapsService:
                                         lng = step["end_location"]["lng"]
                                         path_points.append((lat, lng))
             else:
-                
                 path_points = [start_point]
                 lat_diff = end_point[0] - start_point[0]
                 lng_diff = end_point[1] - start_point[1]
@@ -453,12 +462,11 @@ class GoogleMapsService:
                 
                 path_points.append(end_point)
         
-        
         elevation_data = self.get_elevation_data(path_points)
         
         if elevation_data.get("status") == "OK" and "results" in elevation_data:
-            # calculate distance between points
-            distances = [0]  
+            # calculate distances between points
+            distances = [0]  # Start with 0
             total_distance = 0
             
             for i in range(1, len(path_points)):
@@ -468,7 +476,7 @@ class GoogleMapsService:
                 total_distance += distance
                 distances.append(total_distance)
             
-            
+            # profile res
             result = {
                 "status": "OK",
                 "profile": []
@@ -498,15 +506,13 @@ class GoogleMapsService:
         Returns:
             Distance in kilometers
         """
-        import math
-        
-        # earth rad in km
+        # Earth radius in km
         R = 6371.0
         
         lat1, lon1 = point1
         lat2, lon2 = point2
         
-        # coversion to rads
+        # Conversion to radians
         lat1_rad = math.radians(lat1)
         lon1_rad = math.radians(lon1)
         lat2_rad = math.radians(lat2)
@@ -516,7 +522,7 @@ class GoogleMapsService:
         dlat = lat2_rad - lat1_rad
         dlon = lon2_rad - lon1_rad
         
-        # Haversine formula added by ClaudeAI
+        # Haversine formula -- added by ClaudeAI
         a = math.sin(dlat / 2)**2 + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(dlon / 2)**2
         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
         distance = R * c

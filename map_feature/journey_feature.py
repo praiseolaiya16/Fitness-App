@@ -37,7 +37,7 @@ def journey_feature():
     st.title("Super chill trail, just for you")
     st.caption("Trail type: Forest Walk")
     
-    # Trail selection in sidebar
+    # trail
     st.sidebar.header("Which trail would you like?")
     selected_trail_id = st.sidebar.selectbox(
         "Choose a trail",
@@ -45,11 +45,11 @@ def journey_feature():
         format_func=lambda x: next((t["name"] for t in trails if t["trail_id"] == x), x)
     )
     
-    # Get selected trail
+    # get selected trail
     selected_trail = next((t for t in trails if t["trail_id"] == selected_trail_id), None)
     
     if selected_trail:
-        # Display the trail map
+       # display trail
         try:
             map_url = maps_service.generate_trail_map(selected_trail, include_route=True)
             response = requests.get(map_url)
@@ -61,7 +61,6 @@ def journey_feature():
         except Exception as e:
             st.error(f"Error generating map: {str(e)}")
         
-        # Display trail metrics in a horizontal layout
         col1, col2, col3, col4 = st.columns(4)
         
         with col1:
