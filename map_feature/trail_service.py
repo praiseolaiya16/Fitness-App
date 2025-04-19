@@ -1,9 +1,10 @@
 import os
 import requests
 import json
+import math
+import polyline
 from typing import Dict, List, Tuple, Any
 from google.cloud import bigquery
-import polyline
 
 class TrailService:
     def __init__(self, db_client=None):
@@ -46,7 +47,6 @@ class TrailService:
         
         trails = []
         for row in results:
-            # coordinates string to get all waypoints
             coords_list = self._parse_coordinates(row.coordinates)
             
             trail = {
@@ -66,50 +66,6 @@ class TrailService:
             trails.append(trail)
         
         return trails
-    
-    def get_trail_by_id(self, trail_id):
-        """
-        Fetch a specific trail by ID.
-        
-        Args:
-            trail_id: ID of the trail to fetch
-            
-        Returns:
-            trail dictionary or None if not found
-        """
-        query = f"""
-        SELECT 
-            trail_id, name, difficulty, emoji, 
-            length_km, elevation, 
-            start_latitude, start_longitude,
-            end_latitude, end_longitude,
-            coordinates, creation_date
-        FROM `section-a6-dream-team.ISE.Trail`
-        WHERE trail_id = '{trail_id}'
-        """
-        
-        query_job = self.db_client.query(query)
-        results = query_job.result()
-        
-        for row in results:
-            coords_list = self._parse_coordinates(row.coordinates)
-            
-            return {
-                'trail_id': row.trail_id,
-                'name': row.name,
-                'difficulty': row.difficulty,
-                'emoji': row.emoji,
-                'length_km': row.length_km,
-                'elevation': row.elevation,
-                'start_latitude': float(row.start_latitude),
-                'start_longitude': float(row.start_longitude),
-                'end_latitude': float(row.end_latitude),
-                'end_longitude': float(row.end_longitude),
-                'coordinates': coords_list,
-                'creation_date': row.creation_date
-            }
-        
-        return None
     
     def _parse_coordinates(self, coordinates_str):
         """
@@ -137,6 +93,7 @@ class TrailService:
             return coordinates
         except (ValueError, AttributeError) as e:
             print(f"Error parsing coordinates: {e}")
+            # Return at least start and end coordinates based on the row data
             return []
 
 
@@ -147,91 +104,11 @@ class GoogleMapsService:
         if not self.api_key:
             raise ValueError("Google Maps API key is required")
     
-    def get_trail_path(self, origin: Tuple[float, float], destination: Tuple[float, float], 
-                      waypoints: List[Tuple[float, float]] = None, 
-                      mode: str = "walking") -> Dict[str, Any]:
-        """
-        Get a trail path between points using the Directions API.
-        
-        Args:
-            origin: (latitude, longitude) of starting point
-            destination: (latitude, longitude) of ending point
-            waypoints: Optional list of (latitude, longitude) points to include in the route
-            mode: Travel mode (walking, bicycling, driving)
-            
-        Returns:
-            dictionary containing route information
-        """
-        base_url = "https://maps.googleapis.com/maps/api/directions/json"
-        
-        origin_str = f"{origin[0]},{origin[1]}"
-        dest_str = f"{destination[0]},{destination[1]}"
-        
-        params = {
-            "origin": origin_str,
-            "destination": dest_str,
-            "key": self.api_key,
-            "mode": mode
-        }
-        
-        if waypoints and len(waypoints) > 0:
-            # Google Maps expects: "via:lat,lng|via:lat,lng"
-            waypoints_str = "|".join([f"via:{lat},{lng}" for lat, lng in waypoints])
-            params["waypoints"] = waypoints_str
-        
-        response = requests.get(base_url, params=params)
-        if response.status_code != 200:
-            return {"error": f"API request failed with status code {response.status_code}"}
-        
-        return response.json()
-    
-    def get_elevation_data(self, path_points: List[Tuple[float, float]]) -> Dict[str, Any]:
-        """
-        Get elevation data for points using the Elevation API.
-        
-        Args:
-            path_points: List of (latitude, longitude) points
-            
-        Returns:
-            Dictionary containing elevation data
-        """
-        base_url = "https://maps.googleapis.com/maps/api/elevation/json"
-        
-        if not path_points or len(path_points) <= 1:
-            return {"error": "At least two points are required for elevation data"}
-        
-        # API accepts at most 512 locations per request
-        max_points = 500  # setting slightly below limit for safety added by ClaudeAI
-        all_results = []
-        
-        for i in range(0, len(path_points), max_points):
-            batch = path_points[i:i + max_points]
-            
-            # Format the locations as a pipe-separated string added by ClaudeAI
-            locations = "|".join([f"{lat},{lng}" for lat, lng in batch])
-            
-            params = {
-                "locations": locations,
-                "key": self.api_key
-            }
-            
-            response = requests.get(base_url, params=params)
-            if response.status_code != 200:
-                return {"error": f"Elevation API request failed with status code {response.status_code}"}
-            
-            data = response.json()
-            if data.get("status") != "OK":
-                return {"error": f"Elevation API returned error: {data.get('status')}"}
-            
-            all_results.extend(data.get("results", []))
-        
-        return {"results": all_results, "status": "OK"}
-    
     def get_static_map(self, center: Tuple[float, float] = None, 
-                       zoom: int = 13, size: Tuple[int, int] = (600, 400),
-                       path_points: List[Tuple[float, float]] = None,
-                       markers: List[Dict[str, Any]] = None,
-                       path_encoded: str = None) -> str:
+                      zoom: int = 13, size: Tuple[int, int] = (600, 400),
+                      path_points: List[Tuple[float, float]] = None,
+                      markers: List[Dict[str, Any]] = None,
+                      path_encoded: str = None) -> str:
         """
         Generate a static map URL using the Maps Static API.
         
@@ -254,14 +131,12 @@ class GoogleMapsService:
             "scale": 2,  # retina display support
             "maptype": "terrain" 
         }
-        
-        # center and zoom
+    
         if center:
             params["center"] = f"{center[0]},{center[1]}"
             if zoom is not None:
                 params["zoom"] = zoom
         
-
         if path_encoded:
             # Use encoded polyline for efficiency (better for long paths)
             params["path"] = f"color:0x0000ff|weight:3|enc:{path_encoded}"
@@ -271,7 +146,6 @@ class GoogleMapsService:
                 path_str += f"|{lat},{lng}"
             params["path"] = path_str
         
-    
         if markers:
             marker_params = []
             for marker in markers:
@@ -332,68 +206,14 @@ class GoogleMapsService:
         except (ValueError, AttributeError):
             zoom = 13 
         
-        if include_route:
-            # intermediate points if available
-            waypoints = []
-            if 'coordinates' in trail_data and len(trail_data['coordinates']) > 2:
-                waypoints = trail_data['coordinates'][1:-1]
-                
-            # Directions API to get the actual route
-            route_data = self.get_trail_path(
-                start_point, 
-                end_point, 
-                waypoints=waypoints if waypoints else None,
-                mode="walking"
-            )
-            
-            if "routes" in route_data and len(route_data["routes"]) > 0:
-                route = route_data["routes"][0]
-                
-                if "overview_polyline" in route and "points" in route["overview_polyline"]:
-                    encoded_path = route["overview_polyline"]["points"]
-                    return self.get_static_map(
-                        center=None,  
-                        zoom=None,    
-                        size=(800, 600),
-                        path_encoded=encoded_path,
-                        markers=markers
-                    )
-                
-                # fall back to extracting individual points if necessary
-                path_points = []
-                if "legs" in route and len(route["legs"]) > 0:
-                    for leg in route["legs"]:
-                        if "steps" in leg:
-                            for step in leg["steps"]:
-                                if "start_location" in step:
-                                    lat = step["start_location"]["lat"]
-                                    lng = step["start_location"]["lng"]
-                                    path_points.append((lat, lng))
-                                if "end_location" in step:
-                                    lat = step["end_location"]["lat"]
-                                    lng = step["end_location"]["lng"]
-                                    path_points.append((lat, lng))
-                
-                if path_points:
-                    center_lat = (start_point[0] + end_point[0]) / 2
-                    center_lng = (start_point[1] + end_point[1]) / 2
-                    
-                    return self.get_static_map(
-                        center=(center_lat, center_lng),
-                        zoom=zoom,
-                        size=(800, 600),
-                        path_points=path_points,
-                        markers=markers
-                    )
-        
-        # if we can't get a route or don't want to, use coordinates from the trail data
+        # coordinates from trail data
         if 'coordinates' in trail_data and trail_data['coordinates']:
             path_points = trail_data['coordinates']
         else:
-            # line between start and end
+            # line for start and end
             path_points = [start_point, end_point]
         
-        # center calc
+        # center point
         center_lat = (start_point[0] + end_point[0]) / 2
         center_lng = (start_point[1] + end_point[1]) / 2
         
@@ -404,127 +224,3 @@ class GoogleMapsService:
             path_points=path_points,
             markers=markers
         )
-        
-    def get_trail_elevation_profile(self, trail_data):
-        """
-        Generate elevation profile for a trail.
-        
-        Args:
-            trail_data: Dictionary with trail information
-            
-        Returns:
-            Dictionary with elevation data and distances
-        """
-        if 'coordinates' in trail_data and len(trail_data['coordinates']) > 1:
-            path_points = trail_data['coordinates']
-        else:
-            start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
-            end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
-            
-            route_data = self.get_trail_path(start_point, end_point, mode="walking")
-            
-            if "routes" in route_data and len(route_data["routes"]) > 0:
-                route = route_data["routes"][0]
-                
-                if "overview_polyline" in route and "points" in route["overview_polyline"]:
-                    encoded_path = route["overview_polyline"]["points"]
-                    decoded_path = polyline.decode(encoded_path)
-
-                    num_samples = min(20, len(decoded_path))
-                    path_points = []
-                    for i in range(num_samples):
-                        idx = (i * len(decoded_path)) // num_samples
-                        path_points.append(decoded_path[idx])
-                else:
-                    path_points = []
-                    if "legs" in route and len(route["legs"]) > 0:
-                        for leg in route["legs"]:
-                            if "steps" in leg:
-                                for step in leg["steps"]:
-                                    if "start_location" in step:
-                                        lat = step["start_location"]["lat"]
-                                        lng = step["start_location"]["lng"]
-                                        path_points.append((lat, lng))
-                                    if "end_location" in step:
-                                        lat = step["end_location"]["lat"]
-                                        lng = step["end_location"]["lng"]
-                                        path_points.append((lat, lng))
-            else:
-                path_points = [start_point]
-                lat_diff = end_point[0] - start_point[0]
-                lng_diff = end_point[1] - start_point[1]
-                
-                for i in range(1, 19):
-                    factor = i / 20.0
-                    lat = start_point[0] + (lat_diff * factor)
-                    lng = start_point[1] + (lng_diff * factor)
-                    path_points.append((lat, lng))
-                
-                path_points.append(end_point)
-        
-        elevation_data = self.get_elevation_data(path_points)
-        
-        if elevation_data.get("status") == "OK" and "results" in elevation_data:
-            # calculate distances between points
-            distances = [0]  # Start with 0
-            total_distance = 0
-            
-            for i in range(1, len(path_points)):
-                prev_point = path_points[i-1]
-                curr_point = path_points[i]
-                distance = self._calculate_distance(prev_point, curr_point)
-                total_distance += distance
-                distances.append(total_distance)
-            
-            # profile res
-            result = {
-                "status": "OK",
-                "profile": []
-            }
-            
-            for i, elev_point in enumerate(elevation_data["results"]):
-                if i < len(distances):
-                    result["profile"].append({
-                        "distance": distances[i],
-                        "elevation": elev_point["elevation"],
-                        "latitude": path_points[i][0],
-                        "longitude": path_points[i][1]
-                    })
-            
-            return result
-        
-        return elevation_data
-    
-    def _calculate_distance(self, point1, point2):
-        """
-        Calculate the distance between two points using the Haversine formula.
-        
-        Args:
-            point1: (latitude, longitude) tuple
-            point2: (latitude, longitude) tuple
-            
-        Returns:
-            Distance in kilometers
-        """
-        # Earth radius in km
-        R = 6371.0
-        
-        lat1, lon1 = point1
-        lat2, lon2 = point2
-        
-        # Conversion to radians
-        lat1_rad = math.radians(lat1)
-        lon1_rad = math.radians(lon1)
-        lat2_rad = math.radians(lat2)
-        lon2_rad = math.radians(lon2)
-        
-        # Differences
-        dlat = lat2_rad - lat1_rad
-        dlon = lon2_rad - lon1_rad
-        
-        # Haversine formula -- added by ClaudeAI
-        a = math.sin(dlat / 2)**2 + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(dlon / 2)**2
-        c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
-        distance = R * c
-        
-        return distance
