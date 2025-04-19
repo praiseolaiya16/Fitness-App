@@ -5,6 +5,7 @@ from data_fetcher import get_user_posts, get_genai_advice, get_user_profile, get
 from community_page import *
 from activity_page import activity_page
 from sleep_dashboard import display_sleep_dashboard
+from map_feature.journey_feature import journey_feature
 
 
 def display_user_profile(user_id):
@@ -33,7 +34,7 @@ def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Go to",
-        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard"]
+        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Journey"]
     )
 
     user_id = "user1"
@@ -83,6 +84,8 @@ def display_app_page():
             "quality": ["Good", "Fair", "Good", "Poor", "Good", "Fair", "Good", "Good", "Fair", "Good"]
         })
         display_sleep_dashboard(sleep_data)
+    elif page == "Journey":
+        journey_feature()
 
 
 if __name__ == '__main__':

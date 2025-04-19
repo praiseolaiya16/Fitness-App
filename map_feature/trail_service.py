@@ -30,7 +30,7 @@ class TrailService:
         FROM `section-a6-dream-team.ISE.Trail`
         """
         
-        # Add filters if provided
+        
         where_clauses = []
         if filters:
             if 'difficulty' in filters:
@@ -48,11 +48,11 @@ class TrailService:
         
         trails = []
         for row in results:
-            # Parse coordinates string to get all waypoints
+            # parse coordinates string to get all waypoints
             coords_str = row.coordinates.strip('[]')
             coords_list = [float(x.strip()) for x in coords_str.split(',')]
             
-            # Format coordinates as (lat, lng) pairs
+            # format coordinates as (lat, lng) pairs
             coordinates = []
             for i in range(0, len(coords_list), 2):
                 if i + 1 < len(coords_list):
@@ -101,11 +101,10 @@ class TrailService:
         results = query_job.result()
         
         for row in results:
-            # Parse coordinates string to get all waypoints
+        
             coords_str = row.coordinates.strip('[]')
             coords_list = [float(x.strip()) for x in coords_str.split(',')]
             
-            # Format coordinates as (lat, lng) pairs
             coordinates = []
             for i in range(0, len(coords_list), 2):
                 if i + 1 < len(coords_list):
@@ -127,7 +126,6 @@ class TrailService:
             }
         
         return None
-
 
 class GoogleMapsService:
     def __init__(self, api_key: str = None):
@@ -164,7 +162,7 @@ class GoogleMapsService:
         }
         
         if waypoints and len(waypoints) > 0:
-            # Format waypoints as Google Maps expects: "via:lat,lng|via:lat,lng"
+            # Google Maps expects: "via:lat,lng|via:lat,lng"
             waypoints_str = "|".join([f"via:{lat},{lng}" for lat, lng in waypoints])
             params["waypoints"] = waypoints_str
         
@@ -189,14 +187,14 @@ class GoogleMapsService:
         if len(path_points) <= 1:
             return {"error": "At least two points are required for elevation data"}
         
-        # The API accepts at most 512 locations per request
+        # API accepts at most 512 locations per request ClaudeAI added this
         max_points = 500  # setting slightly below limit for safety
         all_results = []
         
         for i in range(0, len(path_points), max_points):
             batch = path_points[i:i + max_points]
             
-            # Format the locations as a pipe-separated string
+            # format the locations as a pipe-separated string claudeAI also added this
             locations = "|".join([f"{lat},{lng}" for lat, lng in batch])
             
             params = {
@@ -240,27 +238,26 @@ class GoogleMapsService:
         params = {
             "key": self.api_key,
             "size": f"{size[0]}x{size[1]}",
-            "scale": 2,  # Retina display support
+            "scale": 2,  # retina display support - added by ClaudeAI
             "maptype": "terrain" 
         }
         
-        # Add center and zoom if provided
+        # center zoom
         if center:
             params["center"] = f"{center[0]},{center[1]}"
             params["zoom"] = zoom
         
-        # Add path if provided
         if path_encoded:
             # Use encoded polyline for efficiency (better for long paths)
             params["path"] = f"color:0x0000ff|weight:3|enc:{path_encoded}"
         elif path_points and len(path_points) > 1:
-            # Use explicit path points
+    
             path_str = "color:0x0000ff|weight:3"
             for lat, lng in path_points:
                 path_str += f"|{lat},{lng}"
             params["path"] = path_str
         
-        # Add markers if provided
+        # markers if provided
         if markers:
             marker_params = []
             for marker in markers:
@@ -277,7 +274,7 @@ class GoogleMapsService:
             if marker_params:
                 params["markers"] = "|".join(marker_params)
         
-        # Build URL
+        
         url = base_url + "?" + "&".join([f"{k}={v}" for k, v in params.items()])
         return url
     
@@ -292,11 +289,11 @@ class GoogleMapsService:
         Returns:
             URL string for the static map image
         """
-        # Extract coordinates from trail data
+        # get coordinates based on trail data
         start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
         end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
         
-        # Create markers for start and end points
+        # markers for start and end point
         markers = [
             {
                 'location': start_point,
@@ -310,27 +307,26 @@ class GoogleMapsService:
             }
         ]
         
-        # Create path points
         if include_route:
-            # Use Directions API to get the actual route
+            # Directions API to get the actual route
             route_data = self.get_trail_path(start_point, end_point, mode="walking")
             
             if "routes" in route_data and len(route_data["routes"]) > 0:
-                # Extract the path from the first route
+                # get path from the first route
                 route = route_data["routes"][0]
                 
                 if "overview_polyline" in route and "points" in route["overview_polyline"]:
-                    # Use the encoded polyline from the API
+                    # polyline from the API
                     encoded_path = route["overview_polyline"]["points"]
                     return self.get_static_map(
-                        center=None,  # Auto-center based on path
+                        center=None,  # Auto-center based on path 
                         zoom=None,    # Auto-zoom based on path
                         size=(800, 600),
                         path_encoded=encoded_path,
                         markers=markers
                     )
                 
-                # Fall back to extracting individual points if necessary
+                # Fall back to extracting individual points if necessary - added by Claude AI
                 path_points = []
                 if "legs" in route and len(route["legs"]) > 0:
                     for leg in route["legs"]:
@@ -346,13 +342,13 @@ class GoogleMapsService:
                                     path_points.append((lat, lng))
                 
                 if path_points:
-                    # Calculate appropriate zoom and center
+                    # calculate zoom and center
                     center_lat = (start_point[0] + end_point[0]) / 2
                     center_lng = (start_point[1] + end_point[1]) / 2
                     
-                    # Estimate zoom based on trail length
+                    # zoom based on trail
                     trail_length = float(trail_data['length_km'].replace(' km', '').strip())
-                    zoom = 14  # Default
+                    zoom = 14  # default
                     if trail_length > 8:
                         zoom = 12
                     elif trail_length > 5:
@@ -367,20 +363,19 @@ class GoogleMapsService:
                     )
         
         # If we can't get a route or don't want to, use a simple path between start and end
-        # Use coordinates from the trail data if available
+        # use coordinates from the trail data if available
         if 'coordinates' in trail_data and trail_data['coordinates']:
             path_points = trail_data['coordinates']
         else:
-            # Create a simple line between start and end
+            # simple line between start and end
             path_points = [start_point, end_point]
         
-        # Calculate center point and zoom
         center_lat = (start_point[0] + end_point[0]) / 2
         center_lng = (start_point[1] + end_point[1]) / 2
         
-        # Estimate zoom based on trail length
+        # zoom based on trail length
         trail_length = float(trail_data['length_km'].replace(' km', '').strip())
-        zoom = 14  # Default
+        zoom = 14 
         if trail_length > 8:
             zoom = 12
         elif trail_length > 5:
@@ -404,27 +399,26 @@ class GoogleMapsService:
         Returns:
             Dictionary with elevation data and distances
         """
-        # Use coordinates from the trail data if available
+        # coordinates from trail data if possible
         if 'coordinates' in trail_data and len(trail_data['coordinates']) > 1:
             path_points = trail_data['coordinates']
         else:
-            # Extract start and end points
+            
             start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
             end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
             
-            # Try to get the route from the Directions API
+            # route from directions API
             route_data = self.get_trail_path(start_point, end_point, mode="walking")
             
             if "routes" in route_data and len(route_data["routes"]) > 0:
-                # Extract the path from the first route
+        
                 route = route_data["routes"][0]
                 
                 if "overview_polyline" in route and "points" in route["overview_polyline"]:
-                    # Decode the polyline to get the path
+            
                     encoded_path = route["overview_polyline"]["points"]
                     decoded_path = polyline.decode(encoded_path)
-                    # polyline gives (lat, lng) but we need to sample points
-                    # Sample points along the path
+
                     num_samples = 20
                     path_points = []
                     for i in range(min(num_samples, len(decoded_path))):
