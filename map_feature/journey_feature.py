@@ -55,7 +55,7 @@ def journey_feature():
             response = requests.get(map_url)
             if response.status_code == 200:
                 img = Image.open(BytesIO(response.content))
-                st.image(img, use_column_width=True)
+                st.image(img, use_container_width=True)
             else:
                 st.error(f"Error loading map: Status code {response.status_code}")
         except Exception as e:
