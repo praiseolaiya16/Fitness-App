@@ -3,7 +3,6 @@ from unittest.mock import patch, MagicMock, Mock
 import os
 import sys
 import json
-from map_feature.trail_service import TrailService, GoogleMapsService
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
@@ -11,7 +10,6 @@ class TestJourneyFeature(unittest.TestCase):
     
     def setUp(self):
         """Set up test fixtures before each test."""
-        # sample trail for testing
         self.sample_trails = [
             {
                 'trail_id': 'trail_1',
@@ -60,28 +58,52 @@ class TestJourneyFeature(unittest.TestCase):
         mock_trail_service.return_value = mock_trail_service_instance
         mock_trail_service_instance.get_trails.return_value = self.sample_trails
         
-
         mock_maps_service_instance = MagicMock()
         mock_google_maps_service.return_value = mock_maps_service_instance
         
 
+        mock_col1 = MagicMock()
+        mock_col2 = MagicMock()
+        mock_col3 = MagicMock()
+        mock_col4 = MagicMock()
+        
+        mock_st.columns.return_value = [mock_col1, mock_col2, mock_col3, mock_col4]
+        
         mock_st.secrets = {'google_maps_api_key': 'test_secret_key'}
+        mock_st.sidebar = MagicMock()
+        mock_st.sidebar.radio.return_value = "All"
+        mock_st.sidebar.slider.side_effect = [0.0, 10.0]  # For min_length and max_length
+        mock_st.sidebar.selectbox.return_value = "trail_1"
         
-
-        from map_feature.journey_feature import journey_feature
+        with patch('map_feature.journey_feature.requests.get') as mock_request:
+            mock_response = MagicMock()
+            mock_response.status_code = 200
+            mock_request.return_value = mock_response
+            
+            with patch('map_feature.journey_feature.Image.open') as mock_image_open:
+                mock_image = MagicMock()
+                mock_image_open.return_value = mock_image
+                
+            
+                from map_feature.journey_feature import journey_feature
+                journey_feature()
         
-
-        journey_feature()
-        
-
+ 
         mock_bigquery_client.assert_called_once()
         mock_trail_service.assert_called_once_with(mock_bigquery_client.return_value)
         mock_google_maps_service.assert_called_once()
         
-
+        # get_trails was called with correct filters
         mock_trail_service_instance.get_trails.assert_called_once()
         
+        # UI elements were created
         mock_st.title.assert_called_with("Super chill trail, just for you")
+        
+        # st.columns was called
+        mock_st.columns.assert_called_with(4)
+        
+        # the button was created
+        mock_st.button.assert_called_with("Start", type="primary", use_container_width=True)
 
 
 if __name__ == '__main__':
