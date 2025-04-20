@@ -4,3 +4,4 @@ altair
 google-cloud-aiplatform
 matplotlib
 polyline==2.0.2
+pytz

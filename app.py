@@ -6,7 +6,7 @@ from community_page import *
 from activity_page import activity_page
 from sleep_dashboard import display_sleep_dashboard
 from map_feature.journey_feature import journey_feature
-
+from wellness_page import wellness_page 
 
 def display_user_profile(user_id):
     try:
@@ -19,7 +19,6 @@ def display_user_profile(user_id):
 
         if user_profile['friends']:
             unique_friends = set(user_profile['friends'])
-
             friends_profiles = [get_user_profile(friend) for friend in unique_friends]
             friends_names = [friend_profile['full_name'] for friend_profile in friends_profiles]
             st.write(f"**Friends List:** {', '.join(friends_names)}")
@@ -29,12 +28,11 @@ def display_user_profile(user_id):
     except Exception as e:
         st.error(f"Error displaying user profile: {e}")
 
-
 def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Go to",
-        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Journey"]
+        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Wellness", "Journey"]
     )
 
     user_id = "user1"
@@ -84,9 +82,12 @@ def display_app_page():
             "quality": ["Good", "Fair", "Good", "Poor", "Good", "Fair", "Good", "Good", "Fair", "Good"]
         })
         display_sleep_dashboard(sleep_data)
+    
+    elif page == "Wellness":
+        wellness_page(user_id)
+        
     elif page == "Journey":
         journey_feature()
-
 
 if __name__ == '__main__':
     display_app_page()
