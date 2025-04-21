@@ -8,10 +8,6 @@ from google.cloud import bigquery
 from map_feature.trail_service import TrailService, GoogleMapsService
 
 def journey_feature():
-    """
-    Display the trail map feature with data from BigQuery.
-    """
-    # Custom CSS for the light blue theme with improved readability
     st.markdown("""
     <style>
     .stApp {
@@ -57,9 +53,11 @@ def journey_feature():
     .map-container {
         border-radius: 10px;
         overflow: hidden;
-        margin-bottom: 20px;
+        margin: 0 auto 20px auto; /* Center the container */
         box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        height: 450px;
+        height: 80vh; /* Increased height */
+        width: 90%; /* Slightly less wide than 100% */
+        max-width: 1200px; /* Maximum width */
     }
     .description-box {
         background-color: white;
@@ -83,10 +81,20 @@ def journey_feature():
         color: #555;
         font-weight: bold;
     }
+    /* Override Streamlit's container width but not completely */
+    .block-container {
+        max-width: 1400px; /* Wider than default but not 100% */
+        padding-left: 2rem;
+        padding-right: 2rem;
+        margin: 0 auto;
+    }
+    /* Make sure the iframe takes full width of its container */
+    iframe {
+        width: 100% !important;
+    }
     </style>
     """, unsafe_allow_html=True)
 
-    # Initialize session state for trail selection
     if 'trail_index' not in st.session_state:
         st.session_state.trail_index = 0
     
@@ -112,7 +120,6 @@ def journey_feature():
         st.error(f"Error fetching trails: {str(e)}")
         return
     
-    # Allow user to select a trail
     trail_names = [trail["name"] for trail in trails]
     selected_trail_name = st.sidebar.selectbox(
         "Choose a trail", trail_names, index=st.session_state.trail_index
@@ -120,7 +127,6 @@ def journey_feature():
     st.session_state.trail_index = trail_names.index(selected_trail_name)
     selected_trail = trails[st.session_state.trail_index]
     
-    # Main content
     st.markdown(f"<h1 style='text-align: center; color: #333;'>{selected_trail['name']}</h1>", unsafe_allow_html=True)
     st.markdown(f"""
     <div class="trail-info">
@@ -128,8 +134,7 @@ def journey_feature():
         <div class="trail-difficulty">{selected_trail['difficulty']}</div>
     </div>
     """, unsafe_allow_html=True)
-    
-    # Trail description
+
     if 'description' in selected_trail:
         st.markdown(f"""
         <div class="description-box">
@@ -137,25 +142,19 @@ def journey_feature():
         </div>
         """, unsafe_allow_html=True)
     
-    # Trail map
     if selected_trail:
-        # Get trail details
         start_lat = selected_trail['start_latitude']
         start_lng = selected_trail['start_longitude']
         end_lat = selected_trail['end_latitude']
         end_lng = selected_trail['end_longitude']
         
-        # Create an interactive map with the trail overlay
         trail_coordinates = selected_trail.get('coordinates', [(start_lat, start_lng), (end_lat, end_lng)])
         
-        # First waypoint is the starting point
         waypoints = ""
         if len(trail_coordinates) > 2:
-            # Add intermediate waypoints 
             waypoint_coords = trail_coordinates[1:-1]
             if waypoint_coords:
                 formatted_waypoints = []
-                # Limit to 8 waypoints to avoid URL length issues
                 waypoint_step = max(1, len(waypoint_coords) // 8)
                 for i in range(0, len(waypoint_coords), waypoint_step):
                     lat, lng = waypoint_coords[i]
@@ -164,7 +163,6 @@ def journey_feature():
                 if formatted_waypoints:
                     waypoints = "&waypoints=" + "|".join(formatted_waypoints)
         
-        # Use Google Maps Directions embedded map
         map_html = f"""
         <div class="map-container">
             <iframe
@@ -177,8 +175,7 @@ def journey_feature():
         </div>
         """
         st.markdown(map_html, unsafe_allow_html=True)
-        
-        # Static trail metrics display (no timer-related metrics)
+
         st.markdown(f"""
         <div class="metric-container">
             <div class="metric-box">
