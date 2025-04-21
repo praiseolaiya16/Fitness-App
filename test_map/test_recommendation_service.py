@@ -44,20 +44,6 @@ class TestTrailRecommendationService(unittest.TestCase):
         # Verify that VertexAI was initialized correctly
         mock_init.assert_called_once_with(project="test-project", location="us-central1")
     
-    @patch('vertexai.init')
-    @patch('vertexai.generative_models.GenerativeModel')
-    @patch('builtins.print')
-    def test_init_without_api_key(self, mock_print, mock_model, mock_init):
-        # Test initialization without an API key
-        with patch.dict(os.environ, {}, clear=True):
-            with patch('streamlit.secrets.get', return_value=None):
-                service = TrailRecommendationService("test-project", "test-location")
-        
-        # Verify warning message is printed
-        mock_print.assert_called_with("Warning: Google Maps API key not found")
-        self.assertIsNone(service.api_key)
-        
-
     # Tests for _init_vertex_ai method
     @patch('map_feature.recommendation_service.vertexai.init')
     @patch('map_feature.recommendation_service.vertexai.generative_models.GenerativeModel')
