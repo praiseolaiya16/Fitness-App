@@ -53,11 +53,11 @@ def journey_feature():
     .map-container {
         border-radius: 10px;
         overflow: hidden;
-        margin: 0 auto 20px auto; /* Center the container */
+        margin: 0 auto 20px auto; 
         box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        height: 80vh; /* Increased height */
-        width: 90%; /* Slightly less wide than 100% */
-        max-width: 1200px; /* Maximum width */
+        height: 80vh; 
+        width: 90%; 
+        max-width: 1200px; 
     }
     .description-box {
         background-color: white;
@@ -81,14 +81,13 @@ def journey_feature():
         color: #555;
         font-weight: bold;
     }
-    /* Override Streamlit's container width but not completely */
     .block-container {
-        max-width: 1400px; /* Wider than default but not 100% */
+        max-width: 1400px; 
         padding-left: 2rem;
         padding-right: 2rem;
         margin: 0 auto;
     }
-    /* Make sure the iframe takes full width of its container */
+
     iframe {
         width: 100% !important;
     }
