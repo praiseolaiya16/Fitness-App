@@ -76,12 +76,7 @@ def display_app_page():
         display_user_profile(user_id)
 
     elif page == "Sleep Dashboard":
-        sleep_data = pd.DataFrame({
-            "date": pd.date_range(start="2025-04-01", periods=10),
-            "hours": [6.5, 7, 8, 5, 7.5, 6, 7, 8, 7.2, 6.8],
-            "quality": ["Good", "Fair", "Good", "Poor", "Good", "Fair", "Good", "Good", "Fair", "Good"]
-        })
-        display_sleep_dashboard(sleep_data)
+        display_sleep_dashboard(user_id)
     
     elif page == "Wellness":
         wellness_page(user_id)
