@@ -7,12 +7,8 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import timedelta
 
-st.set_page_config(
-    page_title="Sleep Tracker",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
 
+<<<<<<< HEAD
 st.markdown("""
 <style>
     .main-header {
@@ -91,6 +87,87 @@ st.markdown("""
     }
 </style>
 """, unsafe_allow_html=True)
+=======
+def apply_sleep_dashboard_style():
+    st.markdown("""
+    <style>
+        .main-header {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #8A2BE2;
+            text-align: center;
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #8A2BE2;
+        }
+        .sub-header {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #6A5ACD;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .metric-card {
+            background-color: #F0F8FF;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #4B0082;
+        }
+        .metric-label {
+            font-size: 1rem;
+            color: #6A5ACD;
+        }
+        .insight-box {
+            background-color: #E6E6FA;
+            padding: 1rem;
+            border-radius: 10px;
+            border-left: 5px solid #8A2BE2;
+            margin-bottom: 1rem;
+        }
+        .chart-container {
+            background-color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+        }
+        .sleep-stage-pill {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+        .deep-sleep {
+            background-color: #4B0082;
+            color: white;
+        }
+        .light-sleep {
+            background-color: #9370DB;
+            color: white;
+        }
+        .awake {
+            background-color: #D8BFD8;
+            color: #4B0082;
+        }
+        .data-table {
+            font-size: 0.9rem;
+        }
+        .recommendations {
+            background-color: #E6E6FA;
+            padding: 1rem;
+            border-radius: 10px;
+            margin-top: 1rem;
+        }
+    </style>
+    """, unsafe_allow_html=True)
+>>>>>>> 3ec637cca58089b842c200a0f88ef641d3fe5d9d
 
 def fetch_sleep_data(user_id):
     """Fetch sleep data from BigQuery with additional computed fields"""
@@ -290,7 +367,14 @@ def get_sleep_recommendations(sleep_data):
 
 def display_sleep_dashboard(user_id):
     """Main function to display the enhanced sleep dashboard"""
+<<<<<<< HEAD
     st.markdown("<h1 style='text-align: center; font-weight: bold; font-size: 50px; color: #FFFFFF;'>Sleeping Beauty 🌙</h1>", unsafe_allow_html=True)
+=======
+    # Apply styles
+    apply_sleep_dashboard_style()
+    
+    st.markdown('<div class="main-header">Sleep Wellness Dashboard</div>', unsafe_allow_html=True)
+>>>>>>> 3ec637cca58089b842c200a0f88ef641d3fe5d9d
     
     today = datetime.date.today()
     date_col1, date_col2 = st.columns([1, 3])
