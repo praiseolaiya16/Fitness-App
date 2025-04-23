@@ -5,6 +5,7 @@ google-cloud-aiplatform
 matplotlib
 polyline==2.0.2
 pytz
+plotly 
 google-cloud-bigquery 
 pillow
-requests
+requests==2.32.3
