@@ -512,11 +512,11 @@ def display_app_page():
     navigation_options = [
         "Home 🏚️", 
         "Activity 📈", 
-        "Recent Workouts 🔥 ", 
+        "Recent Workouts 🔥", 
         "Posts 🗨️", 
         "User Profile 🌟", 
         "Sleep Dashboard 💤", 
-        "Wellness💠", 
+        "Wellness 💠", 
         "Journey 🛣️"
     ]
     
@@ -558,7 +558,7 @@ def display_app_page():
     elif st.session_state['page'] == "Sleep Dashboard 💤":
         display_sleep_dashboard(user_id)
     
-    elif st.session_state ['page'] == "Wellness💠":
+    elif st.session_state ['page'] == "Wellness 💠":
         wellness_page(user_id)
     
     elif st.session_state['page'] == "Journey 🛣️":
