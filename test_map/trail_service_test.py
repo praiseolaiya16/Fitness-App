@@ -193,10 +193,13 @@ class TestTrailService(unittest.TestCase):
 
 
 class TestGoogleMapsService(unittest.TestCase):
-    def setUp(self):
+      def setUp(self):
         """Set up test fixtures before each test."""
         self.api_key = "test_api_key"
-        self.maps_service = GoogleMapsService(api_key=self.api_key)
+        # Mock the streamlit secrets and os.environ to ensure tests work
+        with patch('streamlit.secrets', {"GOOGLE_MAPS_API_KEY": {"api_key": self.api_key}}), \
+             patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": self.api_key}):
+            self.maps_service = GoogleMapsService()
         
         self.sample_trail = {
             'trail_id': 'trail_1',
@@ -213,153 +216,159 @@ class TestGoogleMapsService(unittest.TestCase):
             'creation_date': '2025-04-01'
         }
     
-    def test_init_with_api_key(self):
-        """Test GoogleMapsService initializes with the provided API key."""
-        self.assertEqual(self.maps_service.api_key, self.api_key)
-    
-    @patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": "env_api_key"})
-    def test_init_with_env_api_key(self):
-        """Test GoogleMapsService initializes with API key from environment."""
-        maps_service = GoogleMapsService()
-        self.assertEqual(maps_service.api_key, "env_api_key")
-    
-    def test_init_without_api_key(self):
-        """Test GoogleMapsService raises error when no API key is provided."""
-        # clear the env variable
-        with patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": ""}, clear=True):
-            with self.assertRaises(ValueError):
-                GoogleMapsService()
-    
-    def test_get_static_map_basic(self):
-        """Test get_static_map method with basic parameters."""
-        center = (34.0555, -118.2435)
-        zoom = 14
-        size = (600, 400)
+        def test_init_with_api_key(self):
+            """Test GoogleMapsService initializes with the provided API key."""
+            # Mock streamlit secrets to ensure it works
+            with patch('streamlit.secrets', {"GOOGLE_MAPS_API_KEY": {"api_key": self.api_key}}):
+                maps_service = GoogleMapsService()
+                self.assertEqual(maps_service.api_key, self.api_key)
         
-        url = self.maps_service.get_static_map(center=center, zoom=zoom, size=size)
+        @patch.dict(os.environ, {"GOOGLE_MAPS_API_KEY": "env_api_key"})
+        def test_init_with_env_api_key(self):
+            """Test GoogleMapsService initializes with API key from environment."""
+            # Mock streamlit to return no secrets so it falls back to environment
+            with patch('streamlit.secrets', {}):
+                maps_service = GoogleMapsService()
+                self.assertEqual(maps_service.api_key, "env_api_key")
         
-        # check that the URL has required parameters
-        self.assertIn("maps.googleapis.com/maps/api/staticmap", url)
-        self.assertIn(f"key={self.api_key}", url)
-        self.assertIn("size=600x400", url)
-        self.assertIn("center=34.0555,-118.2435", url)
-        self.assertIn("zoom=14", url)
+        def test_init_without_api_key(self):
+            """Test GoogleMapsService raises error when no API key is provided."""
+            # Clear both streamlit secrets and env variables
+            with patch('streamlit.secrets', {}), \
+                patch.dict(os.environ, {}, clear=True):
+                with self.assertRaises(ValueError):
+                    GoogleMapsService()
     
-    def test_get_static_map_with_path(self):
-        """Test get_static_map method with a path of points."""
-        path_points = [
-            (34.0555, -118.2435),
-            (34.0600, -118.2500),
-            (34.0655, -118.2535)
-        ]
-        
-        url = self.maps_service.get_static_map(path_points=path_points)
-        
-        # check URL has path parameters
-        path_param = "path=color:0x0000ff|weight:3"
-        for lat, lng in path_points:
-            path_param += f"|{lat},{lng}"
+        def test_get_static_map_basic(self):
+            """Test get_static_map method with basic parameters."""
+            center = (34.0555, -118.2435)
+            zoom = 14
+            size = (600, 400)
             
-        self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
-    
-    def test_get_static_map_with_markers(self):
-        """Test get_static_map method with markers."""
-        markers = [
-            {
-                'location': (34.0555, -118.2435),
-                'color': 'green',
-                'label': 'S'
-            },
-            {
-                'location': (34.0655, -118.2535),
-                'color': 'red',
-                'label': 'E'
-            }
-        ]
+            url = self.maps_service.get_static_map(center=center, zoom=zoom, size=size)
+            
+            # check that the URL has required parameters
+            self.assertIn("maps.googleapis.com/maps/api/staticmap", url)
+            self.assertIn(f"key={self.api_key}", url)
+            self.assertIn("size=600x400", url)
+            self.assertIn("center=34.0555,-118.2435", url)
+            self.assertIn("zoom=14", url)
         
-        url = self.maps_service.get_static_map(markers=markers)
+        def test_get_static_map_with_path(self):
+            """Test get_static_map method with a path of points."""
+            path_points = [
+                (34.0555, -118.2435),
+                (34.0600, -118.2500),
+                (34.0655, -118.2535)
+            ]
+            
+            url = self.maps_service.get_static_map(path_points=path_points)
+            
+            # check URL has path parameters
+            path_param = "path=color:0x0000ff|weight:3"
+            for lat, lng in path_points:
+                path_param += f"|{lat},{lng}"
+                
+            self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
         
-        # check URL has marker parameters
-        self.assertIn("markers=", url)
-        self.assertIn("color:green|label:S|34.0555,-118.2435", url.replace(" ", ""))
-        self.assertIn("color:red|label:E|34.0655,-118.2535", url.replace(" ", ""))
-    
-    def test_get_static_map_with_path_encoded(self):
-        """Test get_static_map method with encoded path."""
-        path_encoded = "a~l~Fjk~uOwHJy@P" 
+        def test_get_static_map_with_markers(self):
+            """Test get_static_map method with markers."""
+            markers = [
+                {
+                    'location': (34.0555, -118.2435),
+                    'color': 'green',
+                    'label': 'S'
+                },
+                {
+                    'location': (34.0655, -118.2535),
+                    'color': 'red',
+                    'label': 'E'
+                }
+            ]
+            
+            url = self.maps_service.get_static_map(markers=markers)
+            
+            # check URL has marker parameters
+            self.assertIn("markers=", url)
+            self.assertIn("color:green|label:S|34.0555,-118.2435", url.replace(" ", ""))
+            self.assertIn("color:red|label:E|34.0655,-118.2535", url.replace(" ", ""))
         
-        url = self.maps_service.get_static_map(path_encoded=path_encoded)
+        def test_get_static_map_with_path_encoded(self):
+            """Test get_static_map method with encoded path."""
+            path_encoded = "a~l~Fjk~uOwHJy@P" 
+            
+            url = self.maps_service.get_static_map(path_encoded=path_encoded)
+            
+            # check URL has encoded path parameter
+            self.assertIn(f"path=color:0x0000ff|weight:3|enc:{path_encoded}", url)
         
-        # check URL has encoded path parameter
-        self.assertIn(f"path=color:0x0000ff|weight:3|enc:{path_encoded}", url)
-    
-    def test_generate_trail_map(self):
-        """Test generate_trail_map method."""
-        url = self.maps_service.generate_trail_map(self.sample_trail)
+        def test_generate_trail_map(self):
+            """Test generate_trail_map method."""
+            url = self.maps_service.generate_trail_map(self.sample_trail)
+            
+            # check URL has the expected parameters
+            self.assertIn("maps.googleapis.com/maps/api/staticmap", url)
+            self.assertIn(f"key={self.api_key}", url)
+            self.assertIn("size=800x600", url)
+            
+            # check for center calculation
+            center_lat = (self.sample_trail['start_latitude'] + self.sample_trail['end_latitude']) / 2
+            center_lng = (self.sample_trail['start_longitude'] + self.sample_trail['end_longitude']) / 2
+            center_param = f"center={center_lat},{center_lng}"
+            self.assertIn(center_param.replace(" ", ""), url.replace(" ", ""))
+            
+            # check for markers
+            self.assertIn("markers=", url)
+            self.assertIn("color:green|label:S|34.0555,-118.2435", url.replace(" ", ""))
+            self.assertIn("color:red|label:E|34.0655,-118.2535", url.replace(" ", ""))
+            
+            # check for path
+            path_param = "path=color:0x0000ff|weight:3"
+            for lat, lng in self.sample_trail['coordinates']:
+                path_param += f"|{lat},{lng}"
+            self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
         
-        # check URL has the expected parameters
-        self.assertIn("maps.googleapis.com/maps/api/staticmap", url)
-        self.assertIn(f"key={self.api_key}", url)
-        self.assertIn("size=800x600", url)
-        
-        # check for center calculation
-        center_lat = (self.sample_trail['start_latitude'] + self.sample_trail['end_latitude']) / 2
-        center_lng = (self.sample_trail['start_longitude'] + self.sample_trail['end_longitude']) / 2
-        center_param = f"center={center_lat},{center_lng}"
-        self.assertIn(center_param.replace(" ", ""), url.replace(" ", ""))
-        
-        # check for markers
-        self.assertIn("markers=", url)
-        self.assertIn("color:green|label:S|34.0555,-118.2435", url.replace(" ", ""))
-        self.assertIn("color:red|label:E|34.0655,-118.2535", url.replace(" ", ""))
-        
-        # check for path
-        path_param = "path=color:0x0000ff|weight:3"
-        for lat, lng in self.sample_trail['coordinates']:
-            path_param += f"|{lat},{lng}"
-        self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
-    
-    def test_generate_trail_map_zoom_adjustment(self):
-        """Test that generate_trail_map adjusts zoom based on trail length."""
-        short_trail = dict(self.sample_trail)  
-        short_trail['length_km'] = '2.5 km'
-        
-        short_url = self.maps_service.generate_trail_map(short_trail)
-        self.assertIn("zoom=14", short_url)  # default zoom for short trails
+        def test_generate_trail_map_zoom_adjustment(self):
+            """Test that generate_trail_map adjusts zoom based on trail length."""
+            short_trail = dict(self.sample_trail)  
+            short_trail['length_km'] = '2.5 km'
+            
+            short_url = self.maps_service.generate_trail_map(short_trail)
+            self.assertIn("zoom=14", short_url)  # default zoom for short trails
 
-        medium_trail = dict(self.sample_trail)
-        medium_trail['length_km'] = '6.0 km'
-        
-        medium_url = self.maps_service.generate_trail_map(medium_trail)
-        self.assertIn("zoom=13", medium_url)  # medium zoom for medium trails
+            medium_trail = dict(self.sample_trail)
+            medium_trail['length_km'] = '6.0 km'
+            
+            medium_url = self.maps_service.generate_trail_map(medium_trail)
+            self.assertIn("zoom=13", medium_url)  # medium zoom for medium trails
 
-        long_trail = dict(self.sample_trail)
-        long_trail['length_km'] = '10.0 km'
+            long_trail = dict(self.sample_trail)
+            long_trail['length_km'] = '10.0 km'
+            
+            long_url = self.maps_service.generate_trail_map(long_trail)
+            self.assertIn("zoom=12", long_url)  # low zoom for long trails
         
-        long_url = self.maps_service.generate_trail_map(long_trail)
-        self.assertIn("zoom=12", long_url)  # low zoom for long trails
-    
-    def test_generate_trail_map_no_coordinates(self):
-        """Test generate_trail_map method when no coordinates are provided."""
-        trail_no_coords = dict(self.sample_trail)
-        trail_no_coords['coordinates'] = []
+        def test_generate_trail_map_no_coordinates(self):
+            """Test generate_trail_map method when no coordinates are provided."""
+            trail_no_coords = dict(self.sample_trail)
+            trail_no_coords['coordinates'] = []
+            
+            url = self.maps_service.generate_trail_map(trail_no_coords)
+            
+            # start and end points in the path
+            self.assertIn("path=", url)
+            path_param = f"path=color:0x0000ff|weight:3|{trail_no_coords['start_latitude']},{trail_no_coords['start_longitude']}|{trail_no_coords['end_latitude']},{trail_no_coords['end_longitude']}"
+            self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
         
-        url = self.maps_service.generate_trail_map(trail_no_coords)
-        
-        # start and end points in the path
-        self.assertIn("path=", url)
-        path_param = f"path=color:0x0000ff|weight:3|{trail_no_coords['start_latitude']},{trail_no_coords['start_longitude']}|{trail_no_coords['end_latitude']},{trail_no_coords['end_longitude']}"
-        self.assertIn(path_param.replace(" ", ""), url.replace(" ", ""))
-    
-    def test_generate_trail_map_invalid_length(self):
-        """Test generate_trail_map method with invalid length format."""
-        trail_invalid_length = dict(self.sample_trail)
-        trail_invalid_length['length_km'] = 'unknown'
-        
-        url = self.maps_service.generate_trail_map(trail_invalid_length)
-        
-        # default zoom
-        self.assertIn("zoom=13", url)
+        def test_generate_trail_map_invalid_length(self):
+            """Test generate_trail_map method with invalid length format."""
+            trail_invalid_length = dict(self.sample_trail)
+            trail_invalid_length['length_km'] = 'unknown'
+            
+            url = self.maps_service.generate_trail_map(trail_invalid_length)
+            
+            # default zoom
+            self.assertIn("zoom=13", url)
 
 
 if __name__ == '__main__':
