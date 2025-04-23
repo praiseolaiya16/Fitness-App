@@ -156,16 +156,17 @@ def display_post(username, user_image, timestamp, content, post_image=None, post
         post_id = f"{username}_{timestamp}".replace(" ", "_").replace(":", "-")
     
     # Check if we've already displayed this content in this session
+    # Use dictionary access syntax which works with both the real session_state and the mocked dict
     if "displayed_post_ids" not in st.session_state:
-        st.session_state.displayed_post_ids = set()
+        st.session_state["displayed_post_ids"] = set()
     
     # If this post has already been displayed, skip it
     content_hash = hashlib.md5(f"{username}_{content}".encode()).hexdigest()
-    if content_hash in st.session_state.displayed_post_ids:
+    if content_hash in st.session_state["displayed_post_ids"]:
         return
     
     # Add to our set of displayed posts
-    st.session_state.displayed_post_ids.add(content_hash)
+    st.session_state["displayed_post_ids"].add(content_hash)
     
     # Create a card-like container for the post
     with st.container():
@@ -272,7 +273,6 @@ def display_post(username, user_image, timestamp, content, post_image=None, post
         
         # Add extra space between posts
         st.markdown("<div style='margin-bottom:20px;'></div>", unsafe_allow_html=True)
-
 
 def display_recent_workouts(workouts_list):
     """
