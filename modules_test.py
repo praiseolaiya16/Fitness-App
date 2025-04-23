@@ -183,7 +183,8 @@ class TestDisplayRecentWorkouts(unittest.TestCase):
             ])
         at = AppTest.from_function(test_app)
         at.run()
-        self.assertEqual(at.subheader[0].value, "Recent Workouts")
+        # Updated to check for header instead of subheader and with new text
+        self.assertEqual(at.header[0].value, "📊 Your Recent Workouts")
 
     def test_display_recent_workouts_with_empty_data(self):
         def test_app():
@@ -191,7 +192,10 @@ class TestDisplayRecentWorkouts(unittest.TestCase):
             display_recent_workouts([])
         at = AppTest.from_function(test_app)
         at.run()
-        self.assertEqual(at.subheader[0].value, "Recent Workouts")
+        # Updated to check for header instead of subheader and with new text
+        self.assertEqual(at.header[0].value, "📊 Your Recent Workouts")
+        # Also verify that the "no workouts" message appears
+        self.assertTrue("No recent workouts found" in at.info[0].value)
 
 if __name__ == "__main__":
     unittest.main()

@@ -276,39 +276,103 @@ def display_post(username, user_image, timestamp, content, post_image=None, post
 
 def display_recent_workouts(workouts_list):
     """
-    Displays a user's recent workouts in a polished, card-style layout.
-    Each workout is shown in its own container with details split into two columns.
-    
-    :param workouts_list: List of workout dicts containing keys like:
-                          'start_timestamp', 'end_timestamp', 'distance', 
-                          'steps', 'calories_burned', and optionally 'image_url'
-    :return: None
+    Displays a user's recent workouts in a polished, card-style layout with
+    enhanced visual elements.
     """
-    st.subheader("Recent Workouts")
+    st.header("📊 Your Recent Workouts")
     
     if not workouts_list:
-        st.write("No recent workouts found.")
+        st.info("No recent workouts found. Time to get moving! 🏃‍♂️")
         return
-
+    
+    total_workouts = len(workouts_list)
+    total_distance = sum(workout['distance'] for workout in workouts_list)
+    total_calories = sum(workout['calories_burned'] for workout in workouts_list)
+    
+    stats_cols = st.columns(3)
+    with stats_cols[0]:
+        st.metric("Total Workouts", f"{total_workouts}")
+    with stats_cols[1]:
+        st.metric("Total Distance", f"{total_distance:.1f} miles")
+    with stats_cols[2]:
+        st.metric("Total Calories", f"{total_calories}")
+    
+    st.markdown("---")
+    
     for idx, workout in enumerate(workouts_list):
+        try:
+            start_time = datetime.datetime.strptime(workout['start_timestamp'], '%Y-%m-%d %H:%M:%S')
+            end_time = datetime.datetime.strptime(workout['end_timestamp'], '%Y-%m-%d %H:%M:%S')
+            duration = end_time - start_time
+            duration_str = f"{duration.seconds // 3600}h {(duration.seconds % 3600) // 60}m"
+        except:
+            duration_str = "N/A"
+        
+        try:
+            minutes = duration.seconds / 60
+            steps_per_minute = workout['steps'] / minutes if minutes > 0 else 0
+            if steps_per_minute > 140:
+                intensity = "🔥 High"
+            elif steps_per_minute > 100:
+                intensity = "⚡ Medium"
+            else:
+                intensity = "✓ Light"
+        except:
+            intensity = "✓ Standard"
+        
         with st.container():
-            col_details, col_visual = st.columns([2, 1])
+            st.markdown(f"""
+                <div style="padding: 15px; border-radius: 10px; 
+                background-color: rgba(70, 70, 70, 0.1); margin-bottom: 20px;">
+                </div>
+            """, unsafe_allow_html=True)
+            
+            col_visual, col_details, col_metrics = st.columns([1, 2, 1])
+            
+            with col_visual:
+                image_url = workout.get("image_url") or random.choice(RUNNING_IMAGES)
+                st.image(image_url, use_container_width=True)
+
+                workout_date = workout['start_timestamp'].split()[0]
+                st.markdown(f"<div style='text-align: center; font-weight: bold;'>{workout_date}</div>", 
+                            unsafe_allow_html=True)
             
             with col_details:
                 st.markdown(f"### Workout #{idx + 1}")
-                st.write(f"**Start:** {workout['start_timestamp']}")
-                st.write(f"**End:** {workout['end_timestamp']}")
-                st.write(f"**Distance:** {workout['distance']} miles")
-                st.write(f"**Steps:** {workout['steps']}")
-                st.write(f"**Calories Burned:** {workout['calories_burned']}")
+                
+                time_col1, time_col2 = st.columns(2)
+                with time_col1:
+                    st.markdown("⏱ **Time**")
+                    st.write(f"Start: {workout['start_timestamp'].split()[1]}")
+                    st.write(f"End: {workout['end_timestamp'].split()[1]}")
+                
+                with time_col2:
+                    st.markdown("⏳ **Duration**")
+                    st.write(f"{duration_str}")
+                    st.write(f"Intensity: {intensity}")
+                
+                st.markdown(f"🏃 **Distance:** {workout['distance']} miles")
+                
+                steps_percent = min(workout['steps'] / 10000, 1.0) * 100
+                st.markdown(f"👣 **Steps:** {workout['steps']} / 10,000")
+                st.progress(steps_percent / 100)
             
-            with col_visual:
-                # Use a custom image if provided; otherwise, pick a random image from RUNNING_IMAGES
-                image_url = workout.get("image_url") or random.choice(RUNNING_IMAGES)
-                st.image(image_url, caption="Workout Visual", use_container_width=True)
-            
-            st.markdown("---")
-
+            with col_metrics:
+                st.markdown(f"""
+                    <div style="display: flex; justify-content: center; align-items: center; height: 100px;">
+                        <div style="width: 90px; height: 90px; border-radius: 50%; 
+                                    background: conic-gradient(#ff4b4b {min(workout['calories_burned']/1000*360, 360)}deg, 
+                                    #333 {min(workout['calories_burned']/1000*360, 360)}deg);
+                                    display: flex; align-items: center; justify-content: center;">
+                            <div style="width: 70px; height: 70px; border-radius: 50%; 
+                                        background-color: #1E1E1E; display: flex; 
+                                        align-items: center; justify-content: center; flex-direction: column;">
+                                <div style="font-size: 18px; font-weight: bold;">{workout['calories_burned']}</div>
+                                <div style="font-size: 12px;">calories</div>
+                            </div>
+                        </div>
+                    </div>
+                """, unsafe_allow_html=True)
 def display_genai_advice(timestamp, content, image=None):
     """Display AI-generated advice with timestamp, content, and optional image."""
 
