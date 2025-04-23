@@ -187,6 +187,8 @@ def activity_page(user_id = None):
     
    
     workouts_list = get_user_workouts(user_id)
+
+    display_activity_summary(workouts_list)
     
     
     if not workouts_list:
@@ -662,4 +664,5 @@ def activity_page(user_id = None):
 
 
 if __name__ == '__main__':
+    test_user_id = "user1"
     activity_page(test_user_id)
