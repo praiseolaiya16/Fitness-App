@@ -9,3 +9,4 @@ plotly
 google-cloud-bigquery 
 pillow
 requests
+reportlab

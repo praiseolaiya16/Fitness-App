@@ -311,11 +311,11 @@ def wellness_page(user_id="user1"):
             st.session_state.selected_date = view_date
             st.rerun()
     
-    with info_col:
-        st.info(f"Viewing data for: {hydration_data['query_date']}")
+    # with info_col:
+    #     st.info(f"Viewing data for: {hydration_data['query_date']}")
     
     # Main layout starts here
-    st.title("Wellness Dashboard")
+    st.title("Hydration 💧")
     
     # Create columns for layout
     main_col, side_col = st.columns([7, 3])

@@ -32,7 +32,7 @@ def display_app_page():
     st.sidebar.title("Navigation")
     page = st.sidebar.radio(
         "Go to",
-        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Wellness", "Journey"]
+        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Hydration 💧", "Journey"]
     )
 
     user_id = "user1"
@@ -78,7 +78,7 @@ def display_app_page():
     elif page == "Sleep Dashboard":
         display_sleep_dashboard(user_id)
     
-    elif page == "Wellness":
+    elif page == "Hydration 💧":
         wellness_page(user_id)
         
     elif page == "Journey":

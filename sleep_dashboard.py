@@ -18,16 +18,16 @@ st.markdown("""
     .main-header {
         font-size: 2.5rem;
         font-weight: bold;
-        color: #8A2BE2;
+        color: #4682B4;
         text-align: center;
         margin-bottom: 1rem;
         padding-bottom: 1rem;
-        border-bottom: 2px solid #8A2BE2;
+        border-bottom: 2px solid #4682B4;
     }
     .sub-header {
         font-size: 1.5rem;
         font-weight: bold;
-        color: #6A5ACD;
+        color: #6495ED;
         margin-top: 1.5rem;
         margin-bottom: 0.75rem;
     }
@@ -41,17 +41,17 @@ st.markdown("""
     .metric-value {
         font-size: 2rem;
         font-weight: bold;
-        color: #4B0082;
+        color: #4682B4;
     }
     .metric-label {
         font-size: 1rem;
-        color: #6A5ACD;
+        color: #6495ED;
     }
     .insight-box {
-        background-color: #E6E6FA;
+        background-color: #F0F8FF;
         padding: 1rem;
         border-radius: 10px;
-        border-left: 5px solid #8A2BE2;
+        border-left: 5px solid #4682B4;
         margin-bottom: 1rem;
     }
     .chart-container {
@@ -69,22 +69,22 @@ st.markdown("""
         margin-right: 0.5rem;
     }
     .deep-sleep {
-        background-color: #4B0082;
+        background-color: #4682B4;
         color: white;
     }
     .light-sleep {
-        background-color: #9370DB;
+        background-color: #87CEFA;
         color: white;
     }
     .awake {
-        background-color: #D8BFD8;
-        color: #4B0082;
+        background-color: #B0E0E6;
+        color: #4682B4;
     }
     .data-table {
         font-size: 0.9rem;
     }
     .recommendations {
-        background-color: #E6E6FA;
+        background-color: #F0F8FF;
         padding: 1rem;
         border-radius: 10px;
         margin-top: 1rem;
@@ -240,7 +240,7 @@ def create_sleep_stage_donut(sleep_data):
         labels=['Deep Sleep', 'Light Sleep', 'Awake'],
         values=[avg_deep, avg_light, avg_awake],
         hole=.5,
-        marker_colors=['#4B0082', '#9370DB', '#D8BFD8']
+        marker_colors=['#4682B4', '#87CEFA', '#B0E0E6']
     )])
     
     fig.update_layout(
@@ -290,7 +290,7 @@ def get_sleep_recommendations(sleep_data):
 
 def display_sleep_dashboard(user_id):
     """Main function to display the enhanced sleep dashboard"""
-    st.markdown('<div class="main-header">Sleep Wellness Dashboard</div>', unsafe_allow_html=True)
+    st.markdown("<h1 style='text-align: center; font-weight: bold; font-size: 50px; color: #FFFFFF;'>Sleeping Beauty 🌙</h1>", unsafe_allow_html=True)
     
     today = datetime.date.today()
     date_col1, date_col2 = st.columns([1, 3])
@@ -372,7 +372,7 @@ def display_sleep_dashboard(user_id):
             y="hours",
             markers=True,
             line_shape="spline",
-            color_discrete_sequence=["#8A2BE2"]
+            color_discrete_sequence=["#4682B4"]
         )
         
         if len(sleep_data) >= 7:
@@ -381,7 +381,7 @@ def display_sleep_dashboard(user_id):
                 y=sleep_data["hours"].rolling(7).mean().tolist(),
                 mode="lines",
                 name="7-Day Average",
-                line=dict(color="#4B0082", width=2, dash="dash")
+                line=dict(color="#1E90FF", width=2, dash="dash")
             )
         
         fig.add_shape(
@@ -390,7 +390,7 @@ def display_sleep_dashboard(user_id):
             y0=8,
             x1=sleep_data["sleep_date"].max(),
             y1=8,
-            line=dict(color="#6A5ACD", width=1, dash="dot")
+            line=dict(color="#6495ED", width=1, dash="dot")
         )
         
         fig.update_layout(
@@ -406,7 +406,7 @@ def display_sleep_dashboard(user_id):
             y=8.1,
             text="Recommended",
             showarrow=False,
-            font=dict(size=10, color="#6A5ACD")
+            font=dict(size=10, color="#6495ED")
         )
         
         st.plotly_chart(fig, use_container_width=True)
@@ -431,7 +431,7 @@ def display_sleep_dashboard(user_id):
         for insight in insights:
             st.markdown(f"""
             <div class="insight-box">
-                <span style="color: #4B0082;">💡</span> {insight}
+                <span style="color: #4682B4;">💡</span> {insight}
             </div>
             """, unsafe_allow_html=True)
     
@@ -443,9 +443,9 @@ def display_sleep_dashboard(user_id):
                 minutes = int((latest_sleep["hours"] - hours) * 60)
                 
                 st.markdown(f"""
-                <div style="background-color: #E6E6FA; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
-                    <div style="font-size: 1.2rem; color: #4B0082;">Last Recorded Sleep</div>
-                    <div style="font-size: 2.2rem; font-weight: bold; color: #4B0082; margin: 10px 0;">
+                <div style="background-color: #F0F8FF; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center;">
+                    <div style="font-size: 1.2rem; color: #4682B4;">Last Recorded Sleep</div>
+                    <div style="font-size: 2.2rem; font-weight: bold; color: #4682B4; margin: 10px 0;">
                         {hours}h {minutes}m
                     </div>
                     <div style="color: #333333; margin-bottom: 10px;">
@@ -465,7 +465,7 @@ def display_sleep_dashboard(user_id):
                             <div style="margin-top: 5px; color: #333333;">{int(latest_sleep["awake_minutes"])} min</div>
                         </div>
                     </div>
-                    <div style="margin-top: 15px; font-weight: bold; color: #4B0082;">
+                    <div style="margin-top: 15px; font-weight: bold; color: #4682B4;">
                         Quality: {latest_sleep["quality_percentage"]:.1f}%
                     </div>
                 </div>
@@ -478,8 +478,8 @@ def display_sleep_dashboard(user_id):
         
         for i, rec in enumerate(recommendations):
             st.markdown(f"""
-            <div style="margin-bottom: 10px; padding: 10px; background-color: white; border-radius: 8px; border-left: 5px solid #8A2BE2;">
-                <div style="font-weight: bold; color: #4B0082; margin-bottom: 5px;">Tip {i+1}</div>
+            <div style="margin-bottom: 10px; padding: 10px; background-color: white; border-radius: 8px; border-left: 5px solid #4682B4;">
+                <div style="font-weight: bold; color: #4682B4; margin-bottom: 5px;">Tip {i+1}</div>
                 <div style="color: #333333;">{rec}</div>
             </div>
             """, unsafe_allow_html=True)
@@ -493,15 +493,15 @@ def display_sleep_dashboard(user_id):
             st.markdown(f"""
             <div style="background-color: #F0F8FF; padding: 15px; border-radius: 10px; margin-bottom: 20px;">
                 <div style="margin-bottom: 10px;">
-                    <span style="font-weight: bold; color: #4B0082;">Best Sleep:</span> 
+                    <span style="font-weight: bold; color: #4682B4;">Best Sleep:</span> 
                     <span style="color: #333333;">{best_duration:.1f} hours</span>
                 </div>
                 <div style="margin-bottom: 10px;">
-                    <span style="font-weight: bold; color: #4B0082;">Average Sleep Efficiency:</span> 
+                    <span style="font-weight: bold; color: #4682B4;">Average Sleep Efficiency:</span> 
                     <span style="color: #333333;">{avg_efficiency:.1f}%</span>
                 </div>
                 <div>
-                    <span style="font-weight: bold; color: #4B0082;">Records Analyzed:</span> 
+                    <span style="font-weight: bold; color: #4682B4;">Records Analyzed:</span> 
                     <span style="color: #333333;">{len(sleep_data)} nights</span>
                 </div>
             </div>
