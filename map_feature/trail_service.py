@@ -98,7 +98,6 @@ class TrailService:
 
 
 class GoogleMapsService:
-    class GoogleMapsService:
         def __init__(self, api_key: str = None):
             """Initialize the Google Maps service with API key."""
             import streamlit as st
@@ -115,123 +114,123 @@ class GoogleMapsService:
             if not self.api_key:
                 raise ValueError("Google Maps API key is required")
         
-    def get_static_map(self, center: Tuple[float, float] = None, 
+        def get_static_map(self, center: Tuple[float, float] = None, 
                       zoom: int = 13, size: Tuple[int, int] = (600, 400),
                       path_points: List[Tuple[float, float]] = None,
                       markers: List[Dict[str, Any]] = None,
                       path_encoded: str = None) -> str:
-        """
-        Generate a static map URL using the Maps Static API.
-        
-        Args:
-            center: (latitude, longitude) center point
-            zoom: Zoom level (0-21)
-            size: (width, height) in pixels
-            path_points: List of (latitude, longitude) points to draw a path
-            markers: List of marker dictionaries with 'location', 'color', 'label'
-            path_encoded: Encoded polyline path (alternative to path_points)
+            """
+            Generate a static map URL using the Maps Static API.
             
-        Returns:
-            URL string for the static map image
-        """
-        base_url = "https://maps.googleapis.com/maps/api/staticmap"
-        
-        params = {
-            "key": self.api_key,
-            "size": f"{size[0]}x{size[1]}",
-            "scale": 2,  # retina display support
-            "maptype": "terrain" 
-        }
-    
-        if center:
-            params["center"] = f"{center[0]},{center[1]}"
-            if zoom is not None:
-                params["zoom"] = zoom
-        
-        if path_encoded:
-            # Use encoded polyline for efficiency (better for long paths)
-            params["path"] = f"color:0x0000ff|weight:3|enc:{path_encoded}"
-        elif path_points and len(path_points) > 1:
-            path_str = "color:0x0000ff|weight:3"
-            for lat, lng in path_points:
-                path_str += f"|{lat},{lng}"
-            params["path"] = path_str
-        
-        if markers:
-            marker_params = []
-            for marker in markers:
-                marker_str = ""
-                if "color" in marker:
-                    marker_str += f"color:{marker['color']}|"
-                if "label" in marker:
-                    marker_str += f"label:{marker['label']}|"
-                if "location" in marker:
-                    lat, lng = marker["location"]
-                    marker_str += f"{lat},{lng}"
-                marker_params.append(marker_str)
+            Args:
+                center: (latitude, longitude) center point
+                zoom: Zoom level (0-21)
+                size: (width, height) in pixels
+                path_points: List of (latitude, longitude) points to draw a path
+                markers: List of marker dictionaries with 'location', 'color', 'label'
+                path_encoded: Encoded polyline path (alternative to path_points)
+                
+            Returns:
+                URL string for the static map image
+            """
+            base_url = "https://maps.googleapis.com/maps/api/staticmap"
             
-            if marker_params:
-                params["markers"] = "|".join(marker_params)
-        
-        # build URL
-        url = base_url + "?" + "&".join([f"{k}={v}" for k, v in params.items()])
-        return url
-    
-    def generate_trail_map(self, trail_data, include_route=True):
-        """
-        Generate a static map for a trail using trail data from BigQuery.
-        
-        Args:
-            trail_data: Trail dictionary from TrailService
-            include_route: Whether to fetch the actual route using the Directions API
-            
-        Returns:
-            URL string for the static map image
-        """
-        # coordinates based on trail data
-        start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
-        end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
-        
-        # markers for start and end point
-        markers = [
-            {
-                'location': start_point,
-                'color': 'green',
-                'label': 'S'  # Start
-            },
-            {
-                'location': end_point,
-                'color': 'red',
-                'label': 'E'  # End
+            params = {
+                "key": self.api_key,
+                "size": f"{size[0]}x{size[1]}",
+                "scale": 2,  # retina display support
+                "maptype": "terrain" 
             }
-        ]
         
-        # zoom based on trail length
-        try:
-            trail_length = float(trail_data['length_km'].replace(' km', '').strip())
-            zoom = 14  # default
-            if trail_length > 8:
-                zoom = 12
-            elif trail_length > 5:
-                zoom = 13
-        except (ValueError, AttributeError):
-            zoom = 13 
+            if center:
+                params["center"] = f"{center[0]},{center[1]}"
+                if zoom is not None:
+                    params["zoom"] = zoom
+            
+            if path_encoded:
+                # Use encoded polyline for efficiency (better for long paths)
+                params["path"] = f"color:0x0000ff|weight:3|enc:{path_encoded}"
+            elif path_points and len(path_points) > 1:
+                path_str = "color:0x0000ff|weight:3"
+                for lat, lng in path_points:
+                    path_str += f"|{lat},{lng}"
+                params["path"] = path_str
+            
+            if markers:
+                marker_params = []
+                for marker in markers:
+                    marker_str = ""
+                    if "color" in marker:
+                        marker_str += f"color:{marker['color']}|"
+                    if "label" in marker:
+                        marker_str += f"label:{marker['label']}|"
+                    if "location" in marker:
+                        lat, lng = marker["location"]
+                        marker_str += f"{lat},{lng}"
+                    marker_params.append(marker_str)
+                
+                if marker_params:
+                    params["markers"] = "|".join(marker_params)
+            
+            # build URL
+            url = base_url + "?" + "&".join([f"{k}={v}" for k, v in params.items()])
+            return url
         
-        # coordinates from trail data
-        if 'coordinates' in trail_data and trail_data['coordinates']:
-            path_points = trail_data['coordinates']
-        else:
-            # line for start and end
-            path_points = [start_point, end_point]
-        
-        # center point
-        center_lat = (start_point[0] + end_point[0]) / 2
-        center_lng = (start_point[1] + end_point[1]) / 2
-        
-        return self.get_static_map(
-            center=(center_lat, center_lng),
-            zoom=zoom,
-            size=(800, 600),
-            path_points=path_points,
-            markers=markers
-        )
+        def generate_trail_map(self, trail_data, include_route=True):
+            """
+            Generate a static map for a trail using trail data from BigQuery.
+            
+            Args:
+                trail_data: Trail dictionary from TrailService
+                include_route: Whether to fetch the actual route using the Directions API
+                
+            Returns:
+                URL string for the static map image
+            """
+            # coordinates based on trail data
+            start_point = (trail_data['start_latitude'], trail_data['start_longitude'])
+            end_point = (trail_data['end_latitude'], trail_data['end_longitude'])
+            
+            # markers for start and end point
+            markers = [
+                {
+                    'location': start_point,
+                    'color': 'green',
+                    'label': 'S'  # Start
+                },
+                {
+                    'location': end_point,
+                    'color': 'red',
+                    'label': 'E'  # End
+                }
+            ]
+            
+            # zoom based on trail length
+            try:
+                trail_length = float(trail_data['length_km'].replace(' km', '').strip())
+                zoom = 14  # default
+                if trail_length > 8:
+                    zoom = 12
+                elif trail_length > 5:
+                    zoom = 13
+            except (ValueError, AttributeError):
+                zoom = 13 
+            
+            # coordinates from trail data
+            if 'coordinates' in trail_data and trail_data['coordinates']:
+                path_points = trail_data['coordinates']
+            else:
+                # line for start and end
+                path_points = [start_point, end_point]
+            
+            # center point
+            center_lat = (start_point[0] + end_point[0]) / 2
+            center_lng = (start_point[1] + end_point[1]) / 2
+            
+            return self.get_static_map(
+                center=(center_lat, center_lng),
+                zoom=zoom,
+                size=(800, 600),
+                path_points=path_points,
+                markers=markers
+            )
