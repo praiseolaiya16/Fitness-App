@@ -513,14 +513,14 @@ def display_app_page():
     """, unsafe_allow_html=True)
     
     navigation_options = [
-        "Home", 
-        "Activity", 
-        "Recent Workouts", 
-        "Posts", 
-        "User Profile", 
-        "Sleep Dashboard", 
-        "Wellness", 
-        "Journey"
+        "Home 🏚️", 
+        "Activity 📈 ", 
+        "Recent Workouts 🔥 ", 
+        "Posts 🗨️", 
+        "User Profile 🌟", 
+        "Sleep Dashboard 💤", 
+        "Wellness💠", 
+        "Journey 🛣️"
     ]
     
     selected_page = st.sidebar.radio("Navigation", navigation_options, index=navigation_options.index(st.session_state['page']) if st.session_state['page'] in navigation_options else 0)
