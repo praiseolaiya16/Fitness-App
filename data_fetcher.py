@@ -366,7 +366,7 @@ def get_genai_advice(user_id):
             vertexai.init(project="section-a6-dream-team", location="us-central1")
             
             # Create the model
-            model = GenerativeModel("gemini-1.0-pro")
+            model = GenerativeModel("gemini-2.0-flash")
             
             # Personalized prompt using workout data
             prompt = f"""Generate a 3 sentence, motivational fitness tip for {user_name}. 
@@ -388,7 +388,7 @@ def get_genai_advice(user_id):
         else:
             # No workout data available, fallback to generic advice
             vertexai.init(project="section-a6-dream-team", location="us-central1")
-            model = GenerativeModel("gemini-1.0-pro")
+            model = GenerativeModel("gemini-2.0-flash")
             prompt = f"Generate a short, motivational fitness tip for {user_name} who is just starting their fitness journey. Keep it to 1-2 sentences and make it encouraging."
             response = model.generate_content(prompt)
             advice_content = response.text.strip()

@@ -220,7 +220,7 @@ def genai_advice(user_profile):
         vertexai.init(project="section-a6-dream-team", location="us-central1")
         
         # Create the model
-        model = GenerativeModel("gemini-1.0-pro")
+        model = GenerativeModel("gemini-2.0-flash")
         
         # Simple prompt for general fitness advice
         prompt = f"Generate a short, motivational fitness tip. Keep it to 1-2 sentences and make it encouraging."

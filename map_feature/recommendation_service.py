@@ -32,7 +32,7 @@ class TrailRecommendationService:
         """
         try:
             vertexai.init(project=self.project_id, location=self.location)
-            self.model = GenerativeModel("gemini-1.0-pro")
+            self.model = GenerativeModel("gemini-2.0-flash")
         except Exception as e:
             print(f"Error initializing VertexAI: {str(e)}")
             self.model = None
