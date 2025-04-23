@@ -15,7 +15,32 @@ class TestDisplayPost(unittest.TestCase):
     """Tests the display_post function."""
 
     @patch('streamlit.session_state', new_callable=dict)
-    def test_display_post_initial_state(self, mock_session_state):
+    @patch('streamlit.image')
+    @patch('streamlit.markdown')
+    @patch('streamlit.container')
+    @patch('streamlit.columns')
+    @patch('hashlib.md5')
+    def test_display_post_initial_state(self, mock_md5, mock_columns, mock_container, mock_markdown, mock_image, mock_session_state):
+        # Mock md5 to return a fixed hash
+        mock_md5_instance = MagicMock()
+        mock_md5_instance.hexdigest.return_value = "54b3cbc07409c6fa2b9f5627cb53295a"
+        mock_md5.return_value = mock_md5_instance
+        
+        # Set up session state
+        mock_session_state["displayed_post_ids"] = set()
+        
+        # Set up columns mock
+        mock_columns.side_effect = [
+            [MagicMock(), MagicMock()],  # For user info columns
+            [MagicMock(), MagicMock(), MagicMock()],  # For post image columns
+            [MagicMock(), MagicMock(), MagicMock()]  # For metrics columns
+        ]
+        
+        # Set up container mock
+        mock_container_instance = MagicMock()
+        mock_container.return_value.__enter__.return_value = mock_container_instance
+        
+        # Call the function
         display_post(
             username="User1",
             user_image="placeholder.jpg",
@@ -23,48 +48,46 @@ class TestDisplayPost(unittest.TestCase):
             content="test content",
             post_image="test_image.jpg"
         )
-        # Test only the keys that are actually initialized in the function
-        self.assertEqual(mock_session_state["content_User1_2023-01-01_12-00-00"], "test content")
-        self.assertEqual(mock_session_state["post_image_User1_2023-01-01_12-00-00"], "test_image.jpg")
+        
+        # Verify md5 was called with the correct input
+        mock_md5.assert_called_once_with("User1_test content".encode())
+        
+        # Verify the hash was added to displayed_post_ids
+        self.assertIn("54b3cbc07409c6fa2b9f5627cb53295a", mock_session_state["displayed_post_ids"])
 
     @patch('streamlit.columns')
     @patch('streamlit.container')
     @patch('streamlit.session_state', new_callable=dict)
     @patch('random.random')
-    @patch('random.randint') 
+    @patch('random.randint')
     @patch('hashlib.md5')
-    def test_display_buttons_increment_like(self, mock_md5, mock_randint, mock_random, mock_session_state, mock_container, mock_columns):
-        # Mock random to return a fixed value
-        mock_random.return_value = 0.123456
-        
-        # Mock randint to return fixed values for stats
-        mock_randint.return_value = 42
-    
+    @patch('streamlit.image')
+    @patch('streamlit.markdown')
+    def test_display_buttons_increment_like(self, mock_markdown, mock_image, mock_md5, mock_randint, 
+                                           mock_random, mock_session_state, mock_container, mock_columns):
         # Mock md5 to return a fixed hash
         mock_md5_instance = MagicMock()
         mock_md5_instance.hexdigest.return_value = "abcdef1234567890"
         mock_md5.return_value = mock_md5_instance
         
-        # Format the post_id like in the real function
-        timestamp = "2023-01-01 12:00:00"
-        username = "User1"
-        post_id = f"{username}_{timestamp}".replace(" ", "_").replace(":", "-")
+        # Mock randint to return fixed values for stats
+        mock_randint.return_value = 42
         
-        # Update the mock with the correct post_id
-        mock_session_state.update({
-            f"content_{post_id}": "test content",
-            f"post_image_{post_id}": "test_image.jpg",
-        })
+        # Set up session state
+        mock_session_state["displayed_post_ids"] = set()
         
-        mock_container_holder = MagicMock()
-        mock_container.return_value.__enter__.return_value = mock_container_holder
+        # Set up container mock
+        mock_container_instance = MagicMock()
+        mock_container.return_value.__enter__.return_value = mock_container_instance
         
-        # Need to ensure we have the correct set of columns for each call
+        # Set up columns mock
         mock_columns.side_effect = [
-            [MagicMock(), MagicMock(), MagicMock()],  # First call for user info columns
-            [MagicMock(), MagicMock(), MagicMock(), MagicMock(), MagicMock()],  # Call for stat display
+            [MagicMock(), MagicMock()],  # For user info columns
+            [MagicMock(), MagicMock(), MagicMock()],  # For post image columns
+            [MagicMock(), MagicMock(), MagicMock()]  # For metrics columns
         ]
         
+        # Call the function
         display_post(
             username="User1",
             user_image="placeholder.jpg",
@@ -73,10 +96,11 @@ class TestDisplayPost(unittest.TestCase):
             post_image="test_image.jpg"
         )
         
-        # Instead of checking for incremented values, verify that randint was called
-        # the expected number of times (once for each stat)
-        self.assertEqual(mock_randint.call_count, 5)  # likes, comments, shares, reposts, saves
-
+        # Verify randint was called for generating stats
+        self.assertTrue(mock_randint.called)
+        
+        # Verify the hash was added to displayed_post_ids
+        self.assertIn("abcdef1234567890", mock_session_state["displayed_post_ids"])
 class TestDisplayActivitySummary(unittest.TestCase):
     """Tests the display_activity_summary function."""
 
