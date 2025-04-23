@@ -530,6 +530,10 @@ def display_app_page():
         display_recent_workouts(workouts_list)
     
     elif st.session_state['page'] == "Posts 🗨️":
+        # Clear displayed posts cache --added by ClaudeAI
+        if "displayed_post_ids" in st.session_state:
+            del st.session_state["displayed_post_ids"]
+            
         user_posts = get_user_posts(user_id)
 
         if not user_posts:
@@ -537,14 +541,21 @@ def display_app_page():
         else:
             st.markdown('<div class="section-header">Your Posts</div>', unsafe_allow_html=True)
             
-            for post in user_posts:
-                display_post(
-                    username=post['username'],
-                    user_image=post['user_image'],
-                    timestamp=post['timestamp'],
-                    content=post['content'],
-                    post_image=post['image'] 
-                )
+            # Debug to verify posts are available
+            st.write(f"Number of posts found: {len(user_posts)}")
+            
+            for i, post in enumerate(user_posts):
+                with st.container():
+                    st.markdown(f"<div style='padding: 10px; background-color: rgba(255,255,255,0.05); border-radius: 10px; margin-bottom: 15px;'>", unsafe_allow_html=True)
+                    display_post(
+                        username=post['username'],
+                        user_image=post['user_image'],
+                        timestamp=post['timestamp'],
+                        content=post['content'],
+                        post_image=post['image'],
+                        post_id=f"unique_post_{i}_{user_id}"
+                    )
+                    st.markdown("</div>", unsafe_allow_html=True)
     
     elif st.session_state['page'] == "Activity 📈":
         activity_page(user_id)
