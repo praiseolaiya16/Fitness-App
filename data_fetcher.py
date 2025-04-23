@@ -295,8 +295,6 @@ def get_user_posts(user_id):
     """
     Returns a list of the current user's posts from BigQuery.
     """
-    # Ensure we're always getting the current user's posts
-    user_id = "user1"  # Force to be user1
     
     client = bigquery.Client(project='section-a6-dream-team')
 
