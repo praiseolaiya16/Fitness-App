@@ -534,18 +534,17 @@ def display_app_page():
 
         if not user_posts:
             st.info("You haven't created any posts yet. Go to the Activity page to share your achievements!")
-
-        for post in user_posts:
-            user_data = get_user_profile(user_id)
-            post_image = post.get('image', "https://via.placeholder.com/400x300")
-
-            display_post(
-                username=user_data.get('full_name', 'Unknown User'),
-                user_image=user_data.get('profile_image', 'https://via.placeholder.com/40'),
-                timestamp=post['timestamp'],
-                content=post['content'],
-                post_image=post_image
-            )
+        else:
+            st.markdown('<div class="section-header">Your Posts</div>', unsafe_allow_html=True)
+            
+            for post in user_posts:
+                display_post(
+                    username=post['username'],
+                    user_image=post['user_image'],
+                    timestamp=post['timestamp'],
+                    content=post['content'],
+                    post_image=post['image'] 
+                )
     
     elif st.session_state['page'] == "Activity 📈":
         activity_page(user_id)
