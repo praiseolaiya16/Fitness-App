@@ -494,8 +494,6 @@ def display_app_page():
     if 'page' not in st.session_state:
         st.session_state['page'] = "Home 🏚️"
 
-    st.sidebar.title("Navigation")
-
     user_id = "user1"
     user_profile = get_user_profile(user_id)
     
