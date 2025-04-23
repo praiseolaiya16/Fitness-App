@@ -15,10 +15,10 @@ def check_recent_similar_post(user_id, content, hours=24):
     """Check if the user has posted similar content in the last specified hours"""
     client = bigquery.Client(project='section-a6-dream-team')
     
-    # Calculate the timestamp for comparison (current time minus hours)
+    # Calculate the timestamp for comparison (current time minus hours) added by ClaudeAI
     time_threshold = (datetime.utcnow() - timedelta(hours=hours)).strftime('%Y-%m-%d %H:%M:%S')
     
-    # Query to check for similar posts
+    # query to check for similar posts
     query = f"""
     SELECT COUNT(*) as count
     FROM `section-a6-dream-team.ISE.Posts`
@@ -68,7 +68,6 @@ def insert_post_into_posts_table(author_id, content, image_url=None):
 
 def activity_page(user_id = None):
     """Main function for the activity page"""
-    # Initialize session state for workout selection if not already present
     if 'selected_workout_id' not in st.session_state:
         st.session_state['selected_workout_id'] = None
         
@@ -76,7 +75,7 @@ def activity_page(user_id = None):
         st.warning("There is no user being selected. Please log or select a user.")
         return 
     
-    # Custom CSS for modern UI
+
     st.markdown("""
     <style>
     .activity-header {
@@ -188,41 +187,26 @@ def activity_page(user_id = None):
         margin-top: -15px;
         margin-bottom: 15px;
     }
-    .no-data {
-        font-size: 12px;
-        color: #FF6B6B;
-        background-color: rgba(255, 107, 107, 0.1);
-        padding: 2px 8px;
-        border-radius: 10px;
-        margin-top: -15px;
-        margin-bottom: 15px;
-    }
+
     </style>
     """, unsafe_allow_html=True)
 
-    # Get user profile for display
     user_profile = get_user_profile(user_id)
 
-    # Page title with custom styling and user information
-    st.markdown(f"<h1 class='activity-header'>Activity Dashboard for {user_profile['full_name']}</h1>", unsafe_allow_html=True)
+    st.markdown(f"<h1 class='activity-header'>Activity Dashboard✔️", unsafe_allow_html=True)
     
-    # Fetch user's workouts
     workouts_list = get_user_workouts(user_id)
 
-    # Display activity summary using the imported function
     display_activity_summary(workouts_list)
     
-    # First check if there are any workouts to display
     if not workouts_list:
         st.info("No workout data available. Once you start logging workouts, you'll see your activity summary here.")
         return
     
-    # Calculate total metrics
     total_steps = sum(workout['steps'] for workout in workouts_list)
     total_distance = sum(workout['distance'] for workout in workouts_list)
     total_calories = sum(workout['calories_burned'] for workout in workouts_list)
     
-    # Key metrics section with modern cards
     st.markdown("<h2 class='section-header'>Your Activity Summary</h2>", unsafe_allow_html=True)
     
     col1, col2, col3 = st.columns(3)
@@ -269,7 +253,7 @@ def activity_page(user_id = None):
                         min(100, (total_calories / 2000) * 100)]
     }
     
-    # Create a better-looking progress bar chart with Plotly
+    # Create a better-looking progress bar chart with Plotly added by ClaudeAI
     fig = go.Figure()
     
     colors = ['#0066FF', '#4CAF50', '#FF6B6B']
@@ -327,7 +311,6 @@ def activity_page(user_id = None):
     
     st.plotly_chart(fig, use_container_width=True)
     
-    # Add text below the chart
     col1, col2, col3 = st.columns(3)
     
     with col1:
@@ -341,16 +324,15 @@ def activity_page(user_id = None):
     
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Activity breakdown chart
+
     st.markdown("<h2 class='section-header'>Activity Breakdown</h2>", unsafe_allow_html=True)
     
     st.markdown("<div class='chart-container'>", unsafe_allow_html=True)
-    
-    # Sample data - in a real app, this would come from your user data
+ 
     activities = ['Running', 'Walking', 'Cycling', 'Other']
     values = [45, 30, 15, 10]  # percentage distribution
     
-    # Create a modern donut chart
+
     fig = go.Figure(data=[go.Pie(
         labels=activities,
         values=values,
@@ -388,32 +370,26 @@ def activity_page(user_id = None):
     
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Workout selection and detailed view
     st.markdown("<h2 class='section-header'>Workout Details</h2>", unsafe_allow_html=True)
     
-    # Create a container for the workout selection interface
     st.markdown("<div class='chart-container'>", unsafe_allow_html=True)
-    
-    # Format workouts for selection
+  
     workout_options = {}
     for workout in workouts_list:
-        # Create a more user-friendly display name using date and workout ID
         try:
             workout_date = datetime.strptime(workout['start_timestamp'], "%Y-%m-%d %H:%M:%S").strftime("%b %d, %Y")
         except:
             workout_date = workout['start_timestamp'].split()[0] if ' ' in workout['start_timestamp'] else workout['start_timestamp']
-        
-        # Create a display name that includes date and basic metrics
+    
         display_name = f"{workout_date} - {workout['steps']:,} steps, {workout['distance']:.1f} miles"
         workout_options[display_name] = workout['workout_id']
     
-    # Create tabs for different workout views
+
     tab1, tab2 = st.tabs(["Recent Workouts", "All Workouts"])
     
     with tab1:
         if len(workouts_list) > 0:
-            # Display recent workouts as cards
-            recent_workouts = workouts_list[:3]  # Show 3 most recent workouts
+            recent_workouts = workouts_list[:3]  # show 3 most recent workouts
             
             for i, workout in enumerate(recent_workouts):
                 try:
@@ -423,16 +399,16 @@ def activity_page(user_id = None):
                     workout_date = workout['start_timestamp'].split()[0] if ' ' in workout['start_timestamp'] else workout['start_timestamp']
                     workout_time = workout['start_timestamp'].split()[1] if ' ' in workout['start_timestamp'] else ""
                 
-                # Calculate workout duration
+                # calculate workout duration
                 try:
                     start_time = datetime.strptime(workout['start_timestamp'], "%Y-%m-%d %H:%M:%S")
                     end_time = datetime.strptime(workout['end_timestamp'], "%Y-%m-%d %H:%M:%S")
                     duration = end_time - start_time
                     duration_mins = duration.total_seconds() / 60
                 except:
-                    duration_mins = 45  # Default if unable to calculate
+                    duration_mins = 45  # default if unable to calculate
                 
-                # Create a card for each workout
+                
                 st.markdown(f"""
                 <div style="background-color: white; border-radius: 10px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -460,21 +436,19 @@ def activity_page(user_id = None):
                 </div>
                 """, unsafe_allow_html=True)
                 
-                # Add sensor data availability indicator
+            
                 has_sensor_data = bool(get_user_sensor_data(user_id, workout['workout_id']))
                 if has_sensor_data:
                     st.markdown("<div class='data-available'>Sensor Data Available</div>", unsafe_allow_html=True)
-                else:
-                    st.markdown("<div class='no-data'>No Sensor Data</div>", unsafe_allow_html=True)
                 
-                # Show "View Details" button 
+                
                 if st.button(f"View Details", key=f"view_details_{i}"):
                     st.session_state['selected_workout_id'] = workout['workout_id']
         else:
             st.info("No recent workouts available.")
     
     with tab2:
-        # Dropdown to select a specific workout
+
         selected_workout_name = st.selectbox(
             "Select a workout to view details",
             options=list(workout_options.keys()),
@@ -483,31 +457,29 @@ def activity_page(user_id = None):
         
         if selected_workout_name:
             selected_workout_id = workout_options[selected_workout_name]
-            # Store the selected workout ID in session state
+          
             st.session_state['selected_workout_id'] = selected_workout_id
             
-            # Show sensor data availability for the selected workout
+            
             has_sensor_data = bool(get_user_sensor_data(user_id, selected_workout_id))
             if has_sensor_data:
                 st.markdown("<div class='data-available'>Sensor Data Available</div>", unsafe_allow_html=True)
-            else:
-                st.markdown("<div class='no-data'>No Sensor Data</div>", unsafe_allow_html=True)
     
     st.markdown("</div>", unsafe_allow_html=True)
     
-    # Display detailed information for the selected workout
+    
     if 'selected_workout_id' in st.session_state and st.session_state['selected_workout_id']:
         selected_workout_id = st.session_state['selected_workout_id']
         
-        # Find the selected workout from the list
+       
         selected_workout = next((w for w in workouts_list if w['workout_id'] == selected_workout_id), None)
         
         if selected_workout:
-            # Workout details section
+           
             st.markdown(f"<h2 class='section-header'>Workout Details for {selected_workout_id}</h2>", unsafe_allow_html=True)
             st.markdown("<div class='chart-container'>", unsafe_allow_html=True)
             
-            # Format dates for display
+            
             try:
                 start_date = datetime.strptime(selected_workout['start_timestamp'], "%Y-%m-%d %H:%M:%S").strftime("%b %d, %Y %I:%M %p")
                 end_date = datetime.strptime(selected_workout['end_timestamp'], "%Y-%m-%d %H:%M:%S").strftime("%b %d, %Y %I:%M %p")
@@ -515,7 +487,7 @@ def activity_page(user_id = None):
                 start_date = selected_workout['start_timestamp']
                 end_date = selected_workout['end_timestamp']
             
-            # Create two columns for details
+            
             col1, col2 = st.columns(2)
             
             with col1:
@@ -535,7 +507,7 @@ def activity_page(user_id = None):
                 st.markdown("<div style='font-weight: 600; color: #666;'>Calories Burned</div>", unsafe_allow_html=True)
                 st.markdown(f"<div style='margin-bottom: 15px;'>{selected_workout['calories_burned']:,}</div>", unsafe_allow_html=True)
                 
-                # Calculate pace
+             
                 try:
                     start_time = datetime.strptime(selected_workout['start_timestamp'], "%Y-%m-%d %H:%M:%S")
                     end_time = datetime.strptime(selected_workout['end_timestamp'], "%Y-%m-%d %H:%M:%S")
@@ -550,14 +522,14 @@ def activity_page(user_id = None):
             
             st.markdown("</div>", unsafe_allow_html=True)
             
-            # Sensor data visualization
+           
             sensor_data = get_user_sensor_data(user_id, selected_workout_id)
             
             if sensor_data:
                 st.markdown(f"<h2 class='section-header'>Sensor Data</h2>", unsafe_allow_html=True)
                 st.markdown("<div class='chart-container'>", unsafe_allow_html=True)
                 
-                # Add debugging info (collapsible)
+                
                 st.markdown("<details><summary>Debug Information</summary>", unsafe_allow_html=True)
                 st.write(f"Retrieved {len(sensor_data)} sensor data points for workout ID: {selected_workout_id}")
                 st.write(f"User ID: {user_id}")
@@ -569,7 +541,7 @@ def activity_page(user_id = None):
                 st.write(f"Available sensor types: {sensor_types}")
                 st.markdown("</details>", unsafe_allow_html=True)
                 
-                # Create selector for different sensor types
+                
                 available_sensors = sensor_df['sensor_type'].unique()
                 
                 if len(available_sensors) > 1:
@@ -581,13 +553,13 @@ def activity_page(user_id = None):
                 else:
                     selected_sensor = "All"
                 
-                # Filter data based on selection
+                
                 if selected_sensor != "All":
                     filtered_df = sensor_df[sensor_df['sensor_type'] == selected_sensor]
                 else:
                     filtered_df = sensor_df
                 
-                # Create a more visually appealing scatter plot with Plotly
+               
                 fig = px.scatter(
                     filtered_df, 
                     x='timestamp', 
@@ -615,7 +587,7 @@ def activity_page(user_id = None):
                     }
                 )
                 
-                # Add trend lines
+                
                 for sensor in filtered_df['sensor_type'].unique():
                     subset = filtered_df[filtered_df['sensor_type'] == sensor]
                     fig.add_trace(
@@ -662,11 +634,11 @@ def activity_page(user_id = None):
                 
                 st.plotly_chart(fig, use_container_width=True)
                 
-                # Create combined visualization with trends if we have enough data
+           
                 if not filtered_df.empty and len(filtered_df) > 5:
                     st.markdown("<h3 style='color: #0066FF; font-size: 18px; margin-top: 20px;'>Advanced Sensor Analysis</h3>", unsafe_allow_html=True)
                     
-                    # Create a subplot with 2 rows
+                   
                     fig_combined = make_subplots(
                         rows=2, cols=1,
                         shared_xaxes=True,
@@ -674,7 +646,7 @@ def activity_page(user_id = None):
                         subplot_titles=("Sensor Readings", "Trend Analysis")
                     )
                     
-                    # Add scatter plot to first subplot
+                   
                     for sensor in filtered_df['sensor_type'].unique():
                         subset = filtered_df[filtered_df['sensor_type'] == sensor]
                         fig_combined.add_trace(
@@ -692,12 +664,12 @@ def activity_page(user_id = None):
                             row=1, col=1
                         )
                     
-                    # Add trend lines to second subplot
+                 
                     for sensor in filtered_df['sensor_type'].unique():
                         subset = filtered_df[filtered_df['sensor_type'] == sensor]
-                        # Use rolling mean for smoother trend
+                        
                         subset = subset.sort_values('timestamp')
-                        if len(subset) > 5:  # Only show trend if enough data points
+                        if len(subset) > 5:  
                             subset['rolling_mean'] = subset['data'].rolling(window=min(5, len(subset)//2 or 1)).mean()
                             fig_combined.add_trace(
                                 go.Scatter(
@@ -710,7 +682,7 @@ def activity_page(user_id = None):
                                 row=2, col=1
                             )
                     
-                    # Update layout
+                
                     fig_combined.update_layout(
                         height=600,
                         margin=dict(l=10, r=10, t=40, b=10),
@@ -725,7 +697,7 @@ def activity_page(user_id = None):
                         paper_bgcolor='rgba(0,0,0,0)'
                     )
                     
-                    # Update y-axes
+             
                     fig_combined.update_yaxes(
                         title="Sensor Reading",
                         gridcolor='rgba(0,0,0,0.05)',
@@ -737,7 +709,7 @@ def activity_page(user_id = None):
                         row=2, col=1
                     )
                     
-                    # Update x-axes
+                 
                     fig_combined.update_xaxes(
                         title="",
                         gridcolor='rgba(0,0,0,0.05)',
@@ -752,11 +724,11 @@ def activity_page(user_id = None):
                     
                     st.plotly_chart(fig_combined, use_container_width=True)
                     
-                # Statistics display section
+    
                 if filtered_df.shape[0] > 0:
                     st.markdown("<h3 style='color: #0066FF; font-size: 18px; margin-top: 20px;'>Sensor Statistics</h3>", unsafe_allow_html=True)
                     
-                    # Group statistics by sensor type for better context
+               
                     if selected_sensor == "All" and len(available_sensors) > 1:
                         for sensor in available_sensors:
                             sensor_subset = sensor_df[sensor_df['sensor_type'] == sensor]
@@ -788,7 +760,7 @@ def activity_page(user_id = None):
                                     value=f"{sensor_subset.shape[0]}"
                                 )
                     else:
-                        # Original statistics display
+            
                         stat_cols = st.columns(4)
                         with stat_cols[0]:
                             st.metric(
@@ -820,18 +792,16 @@ def activity_page(user_id = None):
         else:
             st.info("Selected workout not found. Please choose another workout.")
 
-    # Share achievement section with improved UI
+
     st.markdown("<div class='share-container'>", unsafe_allow_html=True)
     
     st.markdown("<div class='share-header'>Share Your Achievement</div>", unsafe_allow_html=True)
     st.markdown("<div class='share-description'>Let your friends know about your progress and inspire them!</div>", unsafe_allow_html=True)
     
-    # Display current steps more prominently
+
     st.markdown(f"<div class='metric-value' style='margin-bottom: 25px;'>{total_steps:,} steps</div>", unsafe_allow_html=True)
     
-    # Use a more appealing button
     if st.button("📣 Share My Achievement", key="share_steps"):
-        # Use the correct user_id here - don't hardcode
         content = f"Look at this! I walked {total_steps} steps today!"
         success = insert_post_into_posts_table(user_id, content)
         
