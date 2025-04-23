@@ -98,12 +98,23 @@ class TrailService:
 
 
 class GoogleMapsService:
-    def __init__(self, api_key: str = None):
-        """Initialize the Google Maps service with API key."""
-        self.api_key = api_key or os.environ.get("GOOGLE_MAPS_API_KEY")
-        if not self.api_key:
-            raise ValueError("Google Maps API key is required")
-    
+    class GoogleMapsService:
+        def __init__(self, api_key: str = None):
+            """Initialize the Google Maps service with API key."""
+            import streamlit as st
+
+            self.api_key = api_key
+            
+            if not self.api_key and hasattr(st, 'secrets') and 'GOOGLE_MAPS_API_KEY' in st.secrets:
+                self.api_key = st.secrets["GOOGLE_MAPS_API_KEY"]["api_key"]
+            
+            # fallback to env variable
+            if not self.api_key:
+                self.api_key = os.environ.get("GOOGLE_MAPS_API_KEY")
+                
+            if not self.api_key:
+                raise ValueError("Google Maps API key is required")
+        
     def get_static_map(self, center: Tuple[float, float] = None, 
                       zoom: int = 13, size: Tuple[int, int] = (600, 400),
                       path_points: List[Tuple[float, float]] = None,
