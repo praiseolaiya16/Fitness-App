@@ -8,9 +8,4 @@ pytz
 plotly
 google-cloud-bigquery 
 pillow
-<<<<<<< HEAD
-requests
-reportlab
-=======
 requests==2.32.3
->>>>>>> 3ec637cca58089b842c200a0f88ef641d3fe5d9d

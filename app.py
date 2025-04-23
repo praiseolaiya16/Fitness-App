@@ -491,11 +491,10 @@ def display_user_profile(user_id):
         st.error(f"Error displaying user profile: {e}")
 
 def display_app_page():
+    if 'page' not in st.session_state:
+        st.session_state['page'] = "Home 🏚️"
+
     st.sidebar.title("Navigation")
-    page = st.sidebar.radio(
-        "Go to",
-        ["Home", "GenAI Advice", "Recent Workouts", "Posts", "Activity", "User Profile", "Sleep Dashboard", "Wellness", "Journey"]
-    )
 
     user_id = "user1"
     user_profile = get_user_profile(user_id)
@@ -559,7 +558,7 @@ def display_app_page():
     elif st.session_state['page'] == "Sleep Dashboard":
         display_sleep_dashboard(user_id)
     
-    elif page == "Wellness":
+    elif st.session_state ['page'] == "Wellness":
         wellness_page(user_id)
     
     elif st.session_state['page'] == "Journey":
