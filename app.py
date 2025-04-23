@@ -511,7 +511,7 @@ def display_app_page():
     
     navigation_options = [
         "Home 🏚️", 
-        "Activity 📈 ", 
+        "Activity 📈", 
         "Recent Workouts 🔥 ", 
         "Posts 🗨️", 
         "User Profile 🌟", 
@@ -525,13 +525,13 @@ def display_app_page():
     
     workouts_list = get_user_workouts(user_id)
 
-    if st.session_state['page'] == "Home":
+    if st.session_state['page'] == "Home 🏚️":
         display_home_page(user_id, user_profile, workouts_list)
     
-    elif st.session_state['page'] == "Recent Workouts":
+    elif st.session_state['page'] == "Recent Workouts 🔥":
         display_recent_workouts(workouts_list)
     
-    elif st.session_state['page'] == "Posts":
+    elif st.session_state['page'] == "Posts 🗨️":
         user_posts = get_user_posts(user_id)
 
         if not user_posts:
@@ -549,19 +549,19 @@ def display_app_page():
                 post_image=post_image
             )
     
-    elif st.session_state['page'] == "Activity":
+    elif st.session_state['page'] == "Activity 📈":
         activity_page(user_id)
     
-    elif st.session_state['page'] == "User Profile":
+    elif st.session_state['page'] == "User Profile 🌟":
         display_user_profile(user_id)
     
-    elif st.session_state['page'] == "Sleep Dashboard":
+    elif st.session_state['page'] == "Sleep Dashboard 💤":
         display_sleep_dashboard(user_id)
     
-    elif st.session_state ['page'] == "Wellness":
+    elif st.session_state ['page'] == "Wellness💠":
         wellness_page(user_id)
     
-    elif st.session_state['page'] == "Journey":
+    elif st.session_state['page'] == "Journey 🛣️":
         journey_feature()
 
 if __name__ == '__main__':
