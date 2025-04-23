@@ -311,9 +311,6 @@ def wellness_page(user_id="user1"):
             st.session_state.selected_date = view_date
             st.rerun()
     
-    # with info_col:
-    #     st.info(f"Viewing data for: {hydration_data['query_date']}")
-    
     # Main layout starts here
     st.title("Hydration 💧")
     
@@ -321,6 +318,9 @@ def wellness_page(user_id="user1"):
     main_col, side_col = st.columns([7, 3])
     
     with main_col:
+        # ... (keeping all other code the same)
+        # No changes needed for the main column
+        
         # Welcome message
         st.header(f"Welcome back, {user_profile['full_name']}!")
         
@@ -433,9 +433,10 @@ def wellness_page(user_id="user1"):
             sleep_data['wake_up']
         ), unsafe_allow_html=True)
         
-        # Sleep dashboard button
+        # Modified Sleep dashboard button to change page state
         if st.button("View Sleep Dashboard", use_container_width=True):
-            st.session_state.current_page = "Sleep Dashboard"
+            # Update the page state but preserve the navigation panel
+            st.session_state['page'] = "Sleep Dashboard 💤"
             st.rerun()
         
         # Intake goal

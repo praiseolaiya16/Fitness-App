@@ -131,9 +131,9 @@ def display_activity_summary(workouts_list):
                 st.write(f"**End Coordinates:** {workout['end_lat_lng']}")
 
 
-def display_post(username, user_image, timestamp, content, post_image, post_id=None):
+def display_post(username, user_image, timestamp, content, post_image=None, post_id=None):
     """
-    Displays a social media post in a card-like format.
+    Displays a social media post with varied workout ratings and deduplication.
     
     Parameters:
     -----------
@@ -142,123 +142,136 @@ def display_post(username, user_image, timestamp, content, post_image, post_id=N
     user_image : str
         URL or path to the user's profile image
     timestamp : str
-        Timestamp when the post was created (format: 'YYYY-MM-DD HH:MM:SS')
+        Timestamp when the post was created
     content : str
         The text content of the post
     post_image : str
-        URL or path to the post's image (if any)
+        URL or path to the post's image (optional)
     post_id : str, optional
-        A unique identifier for the post. If not provided, a combination of
-        username and timestamp will be used.
+        A unique identifier for the post
     """
     
     # Generate a unique post identifier if none is provided
     if post_id is None:
         post_id = f"{username}_{timestamp}".replace(" ", "_").replace(":", "-")
     
-    # Ensure session state is initialized for the content and image
-    if f"content_{post_id}" not in st.session_state:
-        st.session_state[f"content_{post_id}"] = content
-    if f"post_image_{post_id}" not in st.session_state:
-        st.session_state[f"post_image_{post_id}"] = post_image
-
-    # Create a unique key using timestamp, username, and a random hash component
-    timestamp_str = timestamp.replace(":", "-").replace(" ", "_")
-    random_hash = hashlib.md5(f"{username}_{timestamp_str}_{random.random()}".encode()).hexdigest()[:8]
-    unique_key = f"{username}_{timestamp_str}_{random_hash}"
-
+    # Check if we've already displayed this content in this session
+    if "displayed_post_ids" not in st.session_state:
+        st.session_state.displayed_post_ids = set()
+    
+    # If this post has already been displayed, skip it
+    content_hash = hashlib.md5(f"{username}_{content}".encode()).hexdigest()
+    if content_hash in st.session_state.displayed_post_ids:
+        return
+    
+    # Add to our set of displayed posts
+    st.session_state.displayed_post_ids.add(content_hash)
+    
+    # Create a card-like container for the post
     with st.container():
-        # Header row with user info and options
-        col1, col2, col3 = st.columns([1, 10, 1])
-        with col1:
-            try:
+        # User info and profile image
+        col_img, col_info = st.columns([1, 5])
+        
+        with col_img:
+            # Display user profile image (small circular image)
+            if user_image:
                 st.image(user_image, width=50)
-            except Exception:
-                st.write("👤")
-        with col2:
-            st.markdown(f"**{username}**")
-
-        # Display content from session state (prevents rerun)
-        st.markdown(st.session_state[f"content_{post_id}"])
-
-        # Display post image (if provided) from session state
-        if st.session_state[f"post_image_{post_id}"] and st.session_state[f"post_image_{post_id}"] != "image_url":
-            try:
-                st.image(st.session_state[f"post_image_{post_id}"], use_container_width=True)
-            except Exception:
-                st.info("Post contains an image that couldn't be displayed")
-
-        # Convert timestamp to "time ago" format
-        try:
-            post_time = datetime.datetime.strptime(timestamp, '%Y-%m-%d %H:%M:%S')
-            current_time = datetime.datetime.now()
-            delta = current_time - post_time
-            if delta.days > 0:
-                time_ago = f"{delta.days} days ago"
-            elif delta.seconds // 3600 > 0:
-                time_ago = f"{delta.seconds // 3600} hours ago"
-            elif delta.seconds // 60 > 0:
-                time_ago = f"{delta.seconds // 60} mins ago"
             else:
-                time_ago = "just now"
-        except Exception:
-            time_ago = timestamp
-
-        st.caption(time_ago)
-
-        """
-        Do not need the following counters anymore since the "Posts" tab is only for the User's posts, 
-        and not a place where others view them and can interact with them.
-        """
-        # # Initialize counters for interactions if they don't exist - make them unique per post
-        # if f"like_count_{post_id}" not in st.session_state:
-        #     st.session_state[f"like_count_{post_id}"] = 0
-        # if f"comment_count_{post_id}" not in st.session_state:
-        #     st.session_state[f"comment_count_{post_id}"] = 0
-        # if f"share_count_{post_id}" not in st.session_state:
-        #     st.session_state[f"share_count_{post_id}"] = 0
-        # if f"repost_count_{post_id}" not in st.session_state:
-        #     st.session_state[f"repost_count_{post_id}"] = 0
-        # if f"save_count_{post_id}" not in st.session_state:
-        #     st.session_state[f"save_count_{post_id}"] = 0
-
-        # # Create columns for interaction buttons
-        # col_like, col_comment, col_share, col_repost, col_save = st.columns([0.8, 1, 0.8, 1.3, 0.7])
-
-        # # Interaction buttons update the corresponding counter - with unique keys
-        # if col_like.button("❤️", key=f"like_button_{unique_key}"):
-        #     st.session_state[f"like_count_{post_id}"] += 1
-        # if col_comment.button("💬", key=f"comment_button_{unique_key}"):
-        #     st.session_state[f"comment_count_{post_id}"] += 1
-        # if col_share.button("↗️", key=f"share_button_{unique_key}"):
-        #     st.session_state[f"share_count_{post_id}"] += 1
-        # if col_repost.button("🔄 Repost", key=f"repost_button_{unique_key}"):
-        #     st.session_state[f"repost_count_{post_id}"] += 1
-        # if col_save.button("Save", key=f"save_button_{unique_key}"):
-        #     st.session_state[f"save_count_{post_id}"] += 1
-
-        col1, col2, col3, col4, col5 = st.columns([0.6, 1.0, 0.85, 1.1, 0.6])
-
-        # Generate random numbers for each stat (make sure this is inside your post loop)
-        likes = random.randint(4, 400)
-        comments = random.randint(4, 150)
-        shares = random.randint(4, 500)
-        reposts = random.randint(4, 250)
-        saves = random.randint(4, 200)
-
-        # Display the randomized stats
+                # Default avatar if no image provided
+                st.markdown(f"""
+                    <div style="width:40px; height:40px; border-radius:50%; background-color:#1E88E5; 
+                         display:flex; align-items:center; justify-content:center; color:white; font-weight:bold;">
+                        {username[0].upper()}
+                    </div>
+                """, unsafe_allow_html=True)
+        
+        with col_info:
+            # Username and timestamp in the style of your app
+            st.markdown(f"""
+                <span style="color:#4B89DC; font-weight:bold; font-size:16px;">{username}</span>
+                <div style="color:#888888; font-size:12px;">{timestamp}</div>
+            """, unsafe_allow_html=True)
+        
+        # Post content
+        st.markdown(f"""
+            <div style="margin-top:8px; margin-bottom:10px; font-size:16px; color:#FFFFFF;">
+                {content}
+            </div>
+        """, unsafe_allow_html=True)
+        
+        # Post image (if provided) - with reduced width
+        if post_image:
+            col1, col2, col3 = st.columns([1, 3, 1])
+            with col2:
+                st.image(post_image, use_container_width=True)
+        
+        # Horizontal line to separate content from metrics
+        st.markdown('<hr style="margin:10px 0; border:none; height:1px; background-color:#333333;">', unsafe_allow_html=True)
+        
+        # Generate random numbers for stats
+        random.seed(hash(post_id) % 10000)
+        likes = random.randint(5, 200)
+        comments = random.randint(5, 150)
+        shares = random.randint(5, 50)
+        
+        # Create columns for metrics (using your app's style)
+        col1, col2, col3 = st.columns(3)
+        
         with col1:
-            st.markdown(f"**Likes:** {likes}")
+            st.markdown(f"""
+                <div style="display:flex; align-items:center; justify-content:center;">
+                    <span style="color:#FF5555; margin-right:5px;">❤️</span>
+                    <span style="color:#DDDDDD;">{likes}</span>
+                </div>
+            """, unsafe_allow_html=True)
+            
         with col2:
-            st.markdown(f"**Comments:** {comments}")
+            st.markdown(f"""
+                <div style="display:flex; align-items:center; justify-content:center;">
+                    <span style="color:#DDDDDD; margin-right:5px;">💬</span>
+                    <span style="color:#DDDDDD;">{comments}</span>
+                </div>
+            """, unsafe_allow_html=True)
+            
         with col3:
-            st.markdown(f"**Shares:** {shares}")
-        with col4:
-            st.markdown(f"**Reposts:** {reposts}")
-        with col5:
-            st.markdown(f"**Saves:** {saves}")
-
-        st.markdown("<div style='padding-bottom: 35px;'></div>", unsafe_allow_html=True)
+            st.markdown(f"""
+                <div style="display:flex; align-items:center; justify-content:center;">
+                    <span style="color:#DDDDDD; margin-right:5px;">🔄</span>
+                    <span style="color:#DDDDDD;">{shares}</span>
+                </div>
+            """, unsafe_allow_html=True)
+        
+        # Horizontal line after metrics
+        st.markdown('<hr style="margin:10px 0; border:none; height:1px; background-color:#333333;">', unsafe_allow_html=True)
+        
+        # Generate varied workout metrics based on content 
+        # Use different symbols and ratings for different posts
+        rating_options = [
+            ("📊", "Workout Intensity", "🔥🔥🔥🔥"),
+            ("💪", "Strength Level", "💪💪💪"),
+            ("🏃", "Cardio Score", "🍎🍎🍎🍎🍎"),
+            ("⚡", "Energy Level", "⚡⚡⚡⚡"),
+            ("🎯", "Goal Progress", "🎯🎯🎯🎯🎯"),
+            ("🧘", "Mind-Body Rating", "🧘‍♀️🧘‍♀️🧘‍♀️")
+        ]
+        
+        # Choose a random rating type based on the content hash
+        rating_index = int(content_hash, 16) % len(rating_options)
+        rating_icon, rating_type, rating_symbol = rating_options[rating_index]
+        
+        # Display workout metrics in a compact box (similar to your screenshots)
+        st.markdown(f"""
+            <div style="background-color:#252836; padding:10px; border-radius:5px; margin-bottom:15px;">
+                <div style="display:flex; align-items:center; margin-bottom:5px;">
+                    <span style="margin-right:8px;">{rating_icon}</span>
+                    <span style="color:#CCCCCC; font-size:14px;">{rating_type}</span>
+                </div>
+                <div style="font-size:16px; color:#FFFFFF;">{rating_symbol}</div>
+            </div>
+        """, unsafe_allow_html=True)
+        
+        # Add extra space between posts
+        st.markdown("<div style='margin-bottom:20px;'></div>", unsafe_allow_html=True)
 
 
 def display_recent_workouts(workouts_list):
