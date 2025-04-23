@@ -286,11 +286,10 @@ def get_sleep_recommendations(sleep_data):
 
 def display_sleep_dashboard(user_id):
     """Main function to display the enhanced sleep dashboard"""
-    # Apply styles
     apply_sleep_dashboard_style()
     
     st.markdown("""
-<h1 style='color: white; font-size: 48px;'>Sleeping Beauty 🌙</h1>
+<h1 style='color: lightblue; font-size: 48px;'>Sleeping Beauty 🌙</h1>
 """, unsafe_allow_html=True)
    
     today = datetime.date.today()
