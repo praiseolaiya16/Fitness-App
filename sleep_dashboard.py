@@ -14,16 +14,16 @@ def apply_sleep_dashboard_style():
         .main-header {
             font-size: 2.5rem;
             font-weight: bold;
-            color: #8A2BE2;
+            color: #4682B4;
             text-align: center;
             margin-bottom: 1rem;
             padding-bottom: 1rem;
-            border-bottom: 2px solid #8A2BE2;
+            border-bottom: 2px solid #4682B4;
         }
         .sub-header {
             font-size: 1.5rem;
             font-weight: bold;
-            color: #6A5ACD;
+            color: #5F9EA0;
             margin-top: 1.5rem;
             margin-bottom: 0.75rem;
         }
@@ -37,17 +37,17 @@ def apply_sleep_dashboard_style():
         .metric-value {
             font-size: 2rem;
             font-weight: bold;
-            color: #4B0082;
+            color: #1E90FF;
         }
         .metric-label {
             font-size: 1rem;
-            color: #6A5ACD;
+            color: #4682B4;
         }
         .insight-box {
-            background-color: #E6E6FA;
+            background-color: #E6F3FF;
             padding: 1rem;
             border-radius: 10px;
-            border-left: 5px solid #8A2BE2;
+            border-left: 5px solid #4682B4;
             margin-bottom: 1rem;
         }
         .chart-container {
@@ -65,22 +65,22 @@ def apply_sleep_dashboard_style():
             margin-right: 0.5rem;
         }
         .deep-sleep {
-            background-color: #4B0082;
+            background-color: #1E90FF;
             color: white;
         }
         .light-sleep {
-            background-color: #9370DB;
+            background-color: #87CEFA;
             color: white;
         }
         .awake {
-            background-color: #D8BFD8;
-            color: #4B0082;
+            background-color: #E0F2FF;
+            color: #1E90FF;
         }
         .data-table {
             font-size: 0.9rem;
         }
         .recommendations {
-            background-color: #E6E6FA;
+            background-color: #E6F3FF;
             padding: 1rem;
             border-radius: 10px;
             margin-top: 1rem;
@@ -289,8 +289,10 @@ def display_sleep_dashboard(user_id):
     # Apply styles
     apply_sleep_dashboard_style()
     
-    st.markdown('<div class="main-header">Sleep Wellness Dashboard</div>', unsafe_allow_html=True)
-    
+    st.markdown("""
+<h1 style='color: white; font-size: 48px;'>Sleeping Beauty 🌙</h1>
+""", unsafe_allow_html=True)
+   
     today = datetime.date.today()
     date_col1, date_col2 = st.columns([1, 3])
     
@@ -430,7 +432,7 @@ def display_sleep_dashboard(user_id):
         for insight in insights:
             st.markdown(f"""
             <div class="insight-box">
-                <span style="color: #4682B4;">💡</span> {insight}
+                <span style="color: #4682B4;">💡</span> <span style="color: #000000;">{insight}</span>
             </div>
             """, unsafe_allow_html=True)
     
